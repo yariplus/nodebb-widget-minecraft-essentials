@@ -1,42 +1,75 @@
-'use strict';
+'use strict'
 
-var plugin = module.exports;
+const routeHelpers = require.main.require('./src/routes/helpers')
 
-plugin.Widgets = require('./lib/widgets');
-plugin.Hooks   = require('./lib/hooks');
+const status = require('./lib/status')
 
-var analytics = require('./lib/analytics');
-var Backend   = require('./lib/backend');
-var Config    = require('./lib/config');
-var NodeBB    = require('./lib/nodebb');
-var Utils     = require('./lib/utils');
-var Updater   = require('./lib/updater');
-var Views     = require('./lib/views');
+const plugin = module.exports
 
-plugin.load = function (data, next) {
+let app
 
-	NodeBB.app        = data.app;
-	NodeBB.router     = data.router;
-	NodeBB.middleware = data.middleware;
+plugin.load = async ({ app: _app, router }) => {
+  app = _app
 
-	console.log("Loading Minecraft Widgets");
+  routeHelpers.setupAdminPageRoute(router, '/admin/plugins/minecraft-widgets', (req, res) => {
+    res.render('admin/plugins/minecraft-widgets', { title: 'Minecraft Widgets' })
+  })
 
-	NodeBB.init();
+  await status.start()
+}
 
-	// Settings
-	NodeBB.SocketAdmin.settings.syncMinecraftWidgets = function(){
-		Config.settings.sync(function(){
-			Config.logSettings();
-		});
-	};
+// Query again as soon as the settings are saved.
+plugin.settingsSet = async ({ plugin: hash }) => {
+  if (hash === 'minecraft-widgets') await status.start()
+}
 
-	Updater.updateServers();
+plugin.getConfig = async (config) => {
+  const { settings, state } = status.get()
 
-	next();
-};
+  config.MinecraftWidgets = {
+    navbarStatus: settings.navbarStatus,
+    name: settings.name,
+    address: settings.address,
+    isServerOnline: state.isServerOnline,
+    onlinePlayers: state.onlinePlayers,
+    maxPlayers: state.maxPlayers,
+    icon: settings.navbarStatus && settings.showIcon ? state.icon : null,
+  }
 
-plugin.getConfig = function (data, next) {
-	data.MinecraftWidgets = Config.settings.get();
-	data.MinecraftWidgets.onlinePlayers = Backend.status ? Backend.status.onlinePlayers : 0;
-	next(null, data);
-};
+  return config
+}
+
+plugin.addAdminNavigation = async (header) => {
+  header.plugins.push({
+    route: '/plugins/minecraft-widgets',
+    icon: 'fa-cube',
+    name: 'Minecraft Widgets',
+  })
+
+  return header
+}
+
+plugin.getWidgets = async (widgets) => {
+  widgets.push({
+    widget: 'mw-status',
+    name: 'Minecraft Basic Status',
+    description: 'Lists information on a Minecraft server.',
+    content: await app.renderAsync('admin/widgets/mw-status', {}),
+  })
+
+  return widgets
+}
+
+plugin.renderStatus = async (widget) => {
+  const { settings, state } = status.get()
+
+  widget.html = await app.renderAsync('widgets/mw-status', {
+    ...state,
+    name: settings.name,
+    address: settings.address,
+    icon: settings.showIcon ? state.icon : null,
+  })
+
+  return widget
+}
+

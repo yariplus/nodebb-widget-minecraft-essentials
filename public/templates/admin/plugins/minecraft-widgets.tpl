@@ -42,13 +42,6 @@
 					</div>
 				</div>
 			</form>
-
-			<div class="alert alert-info">
-				<h5>Hello!</h5>
-				<p>I'm <a href="https://github.com/yariplus">yariplus</a>, creator of this fine plugin. If you found this plugin useful, consider supporting me by making a financial contribution using one of the services below. And thanks for using my plugins!</p>
-				<a class="btn btn-light border" href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=DQP2MAQGKT7KC" target="_blank" rel="noopener">PayPal</a>
-				<a class="btn btn-light border" href="https://www.patreon.com/yariplus" target="_blank" rel="noopener">Patreon</a>
-			</div>
 		</div>
 
 		<!-- IMPORT admin/partials/settings/toc.tpl -->

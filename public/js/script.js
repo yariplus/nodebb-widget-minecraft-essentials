@@ -1,58 +1,84 @@
-$(function(){
+'use strict'
 
-	if (config.MinecraftWidgets.navbarStatus)
-	{
-		var icon;
+// Shows a mini server status in the main navigation and keeps the player
+// counts on the page up to date.
 
-		if (config.MinecraftWidgets.isServerOnline) {
-			if (config.MinecraftWidgets.icon && config.MinecraftWidgets.showIcon) {
-				icon = '<img src="'+config.MinecraftWidgets.icon+'" style="height: 46px; margin-right: 0.75em;">';
-			}else{
-				icon = '<span style="height: 25px; vertical-align: middle; display: inline-block; margin-right: 0.75em;"><i style="font-size: 2.5rem;" class="fa fa-check-circle text-success"></i></span>';
-			}
-		}else{
-			icon = '<span style="height: 25px; vertical-align: middle; display: inline-block; margin-right: 0.75em;"><i style="font-size: 2.5rem;" class="fa fa-times-circle text-danger"></i></span>';
-		}
+$(function () {
+	const mw = config.MinecraftWidgets
 
-		$('<ul class="nav navbar-nav navbar-right"><div class="mw-container">'+
-			'<div style="height: 50px; display: table-cell; vertical-align: middle;" class="mw-container">'+
-			'<div style="display: inline-block; vertical-align: middle; margin-right: 0.5em;">'+icon+
-				'<span style="opacity: 0.8; display: inline-block; vertical-align: middle;">'+
-					'<div>'+
-						'<span style="font-size: larger;" class="servername">'+config.MinecraftWidgets.address+'</span>'+
-						'<i class="fa fa-copy servernamecopy hide" data-clipboard-action="copy" data-clipboard-target=".servername"></i>'+
-					'</div>'+
-					'<div style="opacity: 0.6; font-size: smaller;">Players online: <span class="mwOnlinePlayers">'+config.MinecraftWidgets.onlinePlayers+'</span></div>'+
-				'</span>'+
-			'</div></div>'+
-		'</ul>').insertBefore($('.pagination-block, #main-nav').first());
-
+	function iconHtml (status) {
+		if (!status.isServerOnline) return '<i class="fa fa-fw fa-times-circle text-danger"></i>'
+		if (mw && mw.icon) return $('<img alt="">').attr('src', mw.icon).prop('outerHTML')
+		return '<i class="fa fa-fw fa-check-circle text-success"></i>'
 	}
 
-	socket.on('mw.StatusUpdate', function (data) {
-		$('.mwOnlinePlayers').text(data.onlinePlayers);
-	});
+	function legacyCopy (text) {
+		const el = $('<textarea>').val(text).css({ position: 'fixed', opacity: 0 }).appendTo('body')
+		el[0].select()
+		const copied = document.execCommand('copy')
+		el.remove()
+		return copied ? Promise.resolve() : Promise.reject(new Error('copy failed'))
+	}
 
-	require(['https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/1.5.5/clipboard.min.js'], function (Clipboard)
-	{
-		var	clipboard = new Clipboard('.servernamecopy');
+	// The clipboard API is refused on plain http and in some embedded browsers.
+	function copy (text) {
+		if (!navigator.clipboard) return legacyCopy(text)
+		return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text) })
+	}
 
-		$('.servernamecopy')
-			.mouseout(function () {
-				$(this).tooltip('destroy');
-				$(this).removeClass('mwHighlight');
-				$('.servername').removeClass('mwHighlight');
-			})
-			.mouseenter(function () {
-				$(this).addClass('mwHighlight');
-				$('.servername').addClass('mwHighlight');
-			})
-			.removeClass('hide');
+	function addNavbarStatus () {
+		const nav = $('#main-nav')
+		if (!nav.length || nav.find('.mw-navbar-status').length) return
 
-		clipboard.on('success', function(e) {
-			e.clearSelection();
-			$('.servernamecopy').tooltip({title:'Copied!',placement:'bottom'});
-			$('.servernamecopy').tooltip('show');
-		});
-	});
-});
+		const item = $(
+			'<li class="nav-item mx-2 mw-navbar-status">' +
+				'<a class="nav-link navigation-link d-flex gap-2 justify-content-between align-items-center" href="#" role="button">' +
+					'<span class="d-flex gap-2 align-items-center text-nowrap truncate-open">' +
+						'<span class="position-relative mw-navbar-icon"></span>' +
+						'<span class="nav-text small visible-open fw-semibold text-truncate servername"></span>' +
+					'</span>' +
+					'<span class="visible-open badge rounded-1 bg-primary"><span class="mwOnlinePlayers"></span>/<span class="mwMaxPlayers"></span></span>' +
+				'</a>' +
+			'</li>'
+		)
+
+		item.attr('title', mw.name)
+		item.find('.servername').text(mw.address)
+		item.find('.mw-navbar-icon').html(iconHtml(mw))
+		item.find('.mwOnlinePlayers').text(mw.onlinePlayers)
+		item.find('.mwMaxPlayers').text(mw.maxPlayers)
+
+		// Clicking the status copies the server address.
+		item.find('a').on('click', function (e) {
+			e.preventDefault()
+			copy(mw.address).then(function () {
+				require(['alerts'], function (alerts) {
+					alerts.success('[[mw:address_copied]]')
+				})
+			}, function () {})
+		})
+
+		nav.append(item)
+	}
+
+	if (mw && mw.navbarStatus && mw.address) addNavbarStatus()
+
+	socket.on('mw.StatusUpdate', function (status) {
+		$('.mwOnlinePlayers').text(status.onlinePlayers)
+		$('.mwMaxPlayers').text(status.maxPlayers)
+		$('.mw-navbar-icon').html(iconHtml(status))
+
+		$('.mw-status-icon').each(function () {
+			const el = $(this)
+			const icon = el.attr('data-icon')
+
+			if (!status.isServerOnline) {
+				el.html('<i class="fa fa-exclamation-circle text-danger"></i>')
+			} else if (icon) {
+				el.html($('<img alt="">').attr('src', icon))
+			} else {
+				el.html('<i class="fa fa-check-circle text-success"></i>')
+			}
+		})
+	})
+})

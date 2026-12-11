@@ -1,154 +1,49 @@
-<form id="minecraft-widgets" autocomplete="off">
+<div class="acp-page-container">
+	<!-- IMPORT admin/partials/settings/header.tpl -->
 
-	<div>
-		<label class="control-label" data-toggle="tooltip" data-placement="right" title="[[mw:help_server_name]]">[[mw:server_name]]</small></label>
-		<input data-key="name" class="form-control" type="text" placeholder=""/>
-	</div>
+	<div class="row m-0">
+		<div id="spy-container" class="col-12 col-md-8 px-0 mb-4" tabindex="0">
+			<form role="form" class="minecraft-widgets-settings" autocomplete="off">
+				<div class="mb-4">
+					<h5 class="fw-bold tracking-tight settings-header">Server</h5>
 
-	<br>
+					<div class="mb-3">
+						<label class="form-label" for="mw-name">Server Name</label>
+						<input id="mw-name" name="name" class="form-control" type="text" placeholder="A Minecraft Server">
+						<p class="form-text">The name shown in the status widget.</p>
+					</div>
 
-	<div>
-		<label class="control-label" data-toggle="tooltip" data-placement="right" title="[[mw:help_server_address]]">[[mw:server_address]]</small></label>
-		<input data-key="address" class="form-control" type="text" placeholder=""/>
-	</div>
+					<div class="mb-3">
+						<label class="form-label" for="mw-address">Server Address</label>
+						<input id="mw-address" name="address" class="form-control" type="text" placeholder="play.example.com">
+						<p class="form-text">The address that players use to connect to the server.</p>
+					</div>
 
-	<div style="display:none;">
-		<label for="avatarCDN" data-toggle="tooltip" data-placement="right" title="[[mw:help_avatar_cdn]]">[[mw:avatar_cdn]]</label>
-		<select data-key="avatarCDN" class="form-control">
-			<option value="mojang" selected="selected">Mojang</option>-->
-			<option value="brony">Brony ModPack</option>
-			<option value="cravatar">Cravatar.eu</option>
-			<option value="minotar">Minotar</option>
-			<option value="signaturecraft">Signaturecraft</option>
-		</select>
-	</div>
+					<div class="mb-3">
+						<label class="form-label" for="mw-queryport">Port</label>
+						<input id="mw-queryport" name="queryport" class="form-control" type="number" min="1" max="65535" placeholder="25565">
+						<p class="form-text">Only needed when the server does not use the default port, 25565. Leave empty to let the server's SRV record decide.</p>
+					</div>
+				</div>
 
-	<br>
+				<div class="mb-4">
+					<h5 class="fw-bold tracking-tight settings-header">Display</h5>
 
-	<div class="checkbox">
-		<label class="mdl-switch mdl-js-switch mdl-js-ripple-effect">
-			<input class="mdl-switch__input" type="checkbox" data-key="noQuery">
-			<span class="mdl-switch__label" data-toggle="tooltip" data-placement="right" title="[[mw:help_navbar_status]]"><strong>[[mw:navbar_status]]</strong></span>
-		</label>
-	</div>
+					<div class="form-check form-switch mb-3">
+						<input id="mw-navbarStatus" name="navbarStatus" class="form-check-input" type="checkbox">
+						<label class="form-check-label" for="mw-navbarStatus">Show status in the navigation?</label>
+						<p class="form-text">Displays a mini server status in the site navigation. Clicking it copies the server address.</p>
+					</div>
 
-	<br>
+					<div class="form-check form-switch mb-3">
+						<input id="mw-showIcon" name="showIcon" class="form-check-input" type="checkbox">
+						<label class="form-check-label" for="mw-showIcon">Show server icon?</label>
+						<p class="form-text">If a server icon is found, use it instead of a green check mark to indicate the server is online.</p>
+					</div>
+				</div>
+			</form>
+		</div>
 
-	<div class="checkbox">
-		<label class="mdl-switch mdl-js-switch mdl-js-ripple-effect">
-			<input class="mdl-switch__input" type="checkbox" data-key="noQuery">
-			<span class="mdl-switch__label" data-toggle="tooltip" data-placement="right" title="[[mw:help_show_icon]]"><strong>[[mw:show_icon]]</strong></span>
-		</label>
-	</div>
-
-	<br>
-
-	<div class="checkbox">
-		<label class="mdl-switch mdl-js-switch mdl-js-ripple-effect">
-			<input class="mdl-switch__input" type="checkbox" data-key="noQuery">
-			<span class="mdl-switch__label" data-toggle="tooltip" data-placement="right" title="[[mw:help_no_query]]"><strong>[[mw:no_query]]</strong></span>
-		</label>
-	</div>
-
-	<br>
-
-	<div>
-		<label class="control-label" data-toggle="tooltip" data-placement="right" title="[[mw:help_server_queryport]]">[[mw:server_queryport]]</label>
-		<input data-key="queryport" class="form-control" type="text" placeholder=""/>
-	</div>
-
-	<br>
-
-	<button type="button" id="save" class="btn btn-success">Save Settings</button>
-</form>
-
-<br>
-
-<div class="alert alert-info clearfix beg">
-	<div class="h1">Hello!</div>
-	<p>I'm <a href="https://github.com/yariplus">yariplus</a>, creator of this fine plugin. If you found this plugin useful, consider supporting me by making a financial contribution using one of the services below. And thanks for using my plugins!</p>
-	<div>
-		<form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top" class="pay">
-			<input type="hidden" name="cmd" value="_s-xclick">
-			<input type="hidden" name="hosted_button_id" value="DQP2MAQGKT7KC">
-			<input type="image" src="https://www.paypalobjects.com/webstatic/en_US/btn/btn_donate_pp_142x27.png" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
-			<img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
-		</form>
-		<a href="https://www.patreon.com/yariplus">
-			<img src="https://s3.amazonaws.com/patreon_public_assets/toolbox/patreon.png" width="82px" class="ptr">
-		</a>
+		<!-- IMPORT admin/partials/settings/toc.tpl -->
 	</div>
 </div>
-
-<br><br>
-
-<style>
-
-#minecraft-widgets .tooltip-inner {
-	max-width: 300px;
-	color: #757575;
-	background: #fff;
-	border: 1px #727272 solid;
-	border-radius: 10px;
-}
-
-.beg .h1 {
-	margin-top: 0;
-	color: white;
-}
-
-.beg p {
-	margin-bottom: 15px;
-}
-
-.pay {
-	display: inline-block;
-}
-
-.pay input {
-	border-radius: 4px;
-}
-
-.ptr {
-	border-radius: 4px;
-	vertical-align: baseline;
-	margin-left: 5px;
-	background: white none repeat scroll 0% 0%;
-	padding: 5px;
-	display: inline-block;
-	outline: medium none;
-	cursor: pointer;
-	text-align: center;
-	text-decoration: none;
-	-webkit-border-radius: 20px;
-	-moz-border-radius: 20px;
-	-webkit-box-shadow: inset 1px -4px 2px rgba(0, 0, 0, 0.2)
-	-moz-box-shadow: inset 1px -4px 2px rgba(0, 0, 0, 0.2);
-	box-shadow: inset 1px -4px 2px rgba(0, 0, 0, 0.2);
-}
-
-</style>
-
-<script>
-$(function(){
-	require(['settings'], function (settings) {
-
-		var	wrapper = $('#minecraft-widgets'),
-			namespace = "minecraft-widgets";
-
-		settings.sync(namespace, wrapper, function(){
-			$('[type="checkbox"]').each(function(){
-				var element = $(this);
-				element.closest('.mdl-switch').toggleClass('is-checked', element.is(':checked'));
-			});
-		});
-		$('label, .mdl-switch__label').tooltip();
-
-		wrapper.on('click', '#save', function (e) {
-			settings.persist(namespace, wrapper, function(){
-				socket.emit('admin.settings.syncMinecraftWidgets');
-			});
-		});
-	});
-});
-</script>

@@ -5,40 +5,40 @@
 		<div id="spy-container" class="col-12 col-md-8 px-0 mb-4" tabindex="0">
 			<form role="form" class="minecraft-widgets-settings" autocomplete="off">
 				<div class="mb-4">
-					<h5 class="fw-bold tracking-tight settings-header">Server</h5>
+					<h5 class="fw-bold tracking-tight settings-header">{{tx("mw:settings_server")}}</h5>
 
 					<div class="mb-3">
-						<label class="form-label" for="mw-name">Server Name</label>
+						<label class="form-label" for="mw-name">{{tx("mw:settings_name")}}</label>
 						<input id="mw-name" name="name" class="form-control" type="text" placeholder="A Minecraft Server">
-						<p class="form-text">The name shown in the status widget.</p>
+						<p class="form-text">{{tx("mw:settings_name_help")}}</p>
 					</div>
 
 					<div class="mb-3">
-						<label class="form-label" for="mw-address">Server Address</label>
+						<label class="form-label" for="mw-address">{{tx("mw:settings_address")}}</label>
 						<input id="mw-address" name="address" class="form-control" type="text" placeholder="play.example.com">
-						<p class="form-text">The address that players use to connect to the server.</p>
+						<p class="form-text">{{tx("mw:settings_address_help")}}</p>
 					</div>
 
 					<div class="mb-3">
-						<label class="form-label" for="mw-queryport">Port</label>
+						<label class="form-label" for="mw-queryport">{{tx("mw:settings_port")}}</label>
 						<input id="mw-queryport" name="queryport" class="form-control" type="number" min="1" max="65535" placeholder="25565">
-						<p class="form-text">Only needed when the server does not use the default port, 25565. Leave empty to let the server's SRV record decide.</p>
+						<p class="form-text">{{tx("mw:settings_port_help")}}</p>
 					</div>
 				</div>
 
 				<div class="mb-4">
-					<h5 class="fw-bold tracking-tight settings-header">Display</h5>
+					<h5 class="fw-bold tracking-tight settings-header">{{tx("mw:settings_display")}}</h5>
 
 					<div class="form-check form-switch mb-3">
 						<input id="mw-navbarStatus" name="navbarStatus" class="form-check-input" type="checkbox">
-						<label class="form-check-label" for="mw-navbarStatus">Show status in the navigation?</label>
-						<p class="form-text">Displays a mini server status in the site navigation. Clicking it copies the server address.</p>
+						<label class="form-check-label" for="mw-navbarStatus">{{tx("mw:settings_navbar")}}</label>
+						<p class="form-text">{{tx("mw:settings_navbar_help")}}</p>
 					</div>
 
 					<div class="form-check form-switch mb-3">
 						<input id="mw-showIcon" name="showIcon" class="form-check-input" type="checkbox">
-						<label class="form-check-label" for="mw-showIcon">Show server icon?</label>
-						<p class="form-text">If a server icon is found, use it instead of a green check mark to indicate the server is online.</p>
+						<label class="form-check-label" for="mw-showIcon">{{tx("mw:settings_icon")}}</label>
+						<p class="form-text">{{tx("mw:settings_icon_help")}}</p>
 					</div>
 				</div>
 			</form>

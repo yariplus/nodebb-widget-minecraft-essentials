@@ -1,1 +1,1 @@
-<p class="form-text">The server is set under Plugins → Minecraft Widgets.</p>
+<p class="form-text">[[mw:widget_status_help]]</p>

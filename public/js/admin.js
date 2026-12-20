@@ -10,7 +10,7 @@ define('admin/plugins/minecraft-widgets', ['settings', 'alerts'], function (sett
 
 		$('#save').on('click', function () {
 			settings.save('minecraft-widgets', form, function () {
-				alerts.success('Settings saved')
+				alerts.success('[[admin/admin:changes-saved]]')
 			})
 		})
 	}

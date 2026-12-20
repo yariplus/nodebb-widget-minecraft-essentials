@@ -1,15 +1,27 @@
 'use strict'
 
-// Shows a mini server status in the main navigation and keeps the player
-// counts on the page up to date.
+// Shows a mini server status in the main navigation and keeps the status on
+// the page up to date.
 
 $(function () {
 	const mw = config.MinecraftWidgets
+	let current = mw ? {
+		isServerOnline: mw.isServerOnline,
+		onlinePlayers: mw.onlinePlayers,
+		maxPlayers: mw.maxPlayers,
+		icon: mw.icon,
+	} : null
 
-	function iconHtml (status) {
+	function navIconHtml (status) {
 		if (!status.isServerOnline) return '<i class="fa fa-fw fa-times-circle text-danger"></i>'
-		if (mw && mw.icon) return $('<img alt="">').attr('src', mw.icon).prop('outerHTML')
+		if (status.icon) return $('<img alt="">').attr('src', status.icon).prop('outerHTML')
 		return '<i class="fa fa-fw fa-check-circle text-success"></i>'
+	}
+
+	function widgetIconHtml (status) {
+		if (!status.isServerOnline) return '<i class="fa fa-exclamation-circle text-danger"></i>'
+		if (status.icon) return $('<img alt="">').attr('src', status.icon).prop('outerHTML')
+		return '<i class="fa fa-check-circle text-success"></i>'
 	}
 
 	function legacyCopy (text) {
@@ -26,59 +38,67 @@ $(function () {
 		return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text) })
 	}
 
-	function addNavbarStatus () {
-		const nav = $('#main-nav')
-		if (!nav.length || nav.find('.mw-navbar-status').length) return
+	function onClick (e) {
+		e.preventDefault()
+		copy(mw.address).then(function () {
+			require(['alerts'], function (alerts) {
+				alerts.success('[[mw:address_copied]]')
+			})
+		}, function () {})
+	}
 
+	function makeItem (mobile) {
 		const item = $(
-			'<li class="nav-item mx-2 mw-navbar-status">' +
+			'<li class="nav-item mw-navbar-status">' +
 				'<a class="nav-link navigation-link d-flex gap-2 justify-content-between align-items-center" href="#" role="button">' +
 					'<span class="d-flex gap-2 align-items-center text-nowrap truncate-open">' +
 						'<span class="position-relative mw-navbar-icon"></span>' +
 						'<span class="nav-text small visible-open fw-semibold text-truncate servername"></span>' +
 					'</span>' +
-					'<span class="visible-open badge rounded-1 bg-primary"><span class="mwOnlinePlayers"></span>/<span class="mwMaxPlayers"></span></span>' +
+					'<span class="visible-open badge rounded-1 bg-primary mw-players"><span class="mwOnlinePlayers"></span>/<span class="mwMaxPlayers"></span></span>' +
 				'</a>' +
 			'</li>'
 		)
 
+		item.addClass(mobile ? 'mw-navbar-status-mobile' : 'mx-2')
+		if (mobile) item.find('a').addClass('px-3 py-2')
+
 		item.attr('title', mw.name)
 		item.find('.servername').text(mw.address)
-		item.find('.mw-navbar-icon').html(iconHtml(mw))
-		item.find('.mwOnlinePlayers').text(mw.onlinePlayers)
-		item.find('.mwMaxPlayers').text(mw.maxPlayers)
+		item.find('.mw-navbar-icon').html(navIconHtml(current))
+		item.find('.mwOnlinePlayers').text(current.onlinePlayers)
+		item.find('.mwMaxPlayers').text(current.maxPlayers)
+		item.find('a').on('click', onClick)
 
-		// Clicking the status copies the server address.
-		item.find('a').on('click', function (e) {
-			e.preventDefault()
-			copy(mw.address).then(function () {
-				require(['alerts'], function (alerts) {
-					alerts.success('[[mw:address_copied]]')
-				})
-			}, function () {})
+		require(['translator'], function (translator) {
+			translator.translate('[[mw:players_online]]', function (text) {
+				item.find('.mw-players').attr({ title: text, 'aria-label': text })
+			})
 		})
 
-		nav.append(item)
+		return item
+	}
+
+	function addNavbarStatus () {
+		// Desktop sidebar.
+		const nav = $('#main-nav')
+		if (nav.length && !nav.find('.mw-navbar-status').length) nav.append(makeItem(false))
+
+		// Harmony's mobile menu, in the bottom bar.
+		$('.bottombar-nav .navigation-dropdown').each(function () {
+			const menu = $(this)
+			if (!menu.find('.mw-navbar-status').length) menu.append(makeItem(true))
+		})
 	}
 
 	if (mw && mw.navbarStatus && mw.address) addNavbarStatus()
 
 	socket.on('mw.StatusUpdate', function (status) {
+		current = status
+
 		$('.mwOnlinePlayers').text(status.onlinePlayers)
 		$('.mwMaxPlayers').text(status.maxPlayers)
-		$('.mw-navbar-icon').html(iconHtml(status))
-
-		$('.mw-status-icon').each(function () {
-			const el = $(this)
-			const icon = el.attr('data-icon')
-
-			if (!status.isServerOnline) {
-				el.html('<i class="fa fa-exclamation-circle text-danger"></i>')
-			} else if (icon) {
-				el.html($('<img alt="">').attr('src', icon))
-			} else {
-				el.html('<i class="fa fa-check-circle text-success"></i>')
-			}
-		})
+		$('.mw-navbar-icon').html(navIconHtml(status))
+		$('.mw-status-icon').html(widgetIconHtml(status))
 	})
 })

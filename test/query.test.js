@@ -6,7 +6,7 @@ const path = require('node:path')
 const { fork } = require('node:child_process')
 const { monitorEventLoopDelay } = require('node:perf_hooks')
 
-const { query } = require('../lib/query')
+const { query, MEMORY_MB } = require('../lib/query')
 const { startServer } = require('./helpers/fake-server')
 const { makePng, dataUri } = require('./helpers/png')
 
@@ -43,7 +43,23 @@ test('query: a server that floods the connection fails without stalling this pro
   assert.ok(delay.max / 1e6 < 200, `the event loop stalled for ${Math.round(delay.max / 1e6)}ms`)
 })
 
-test('query: gives up when the worker takes too long', async (t) => {
+test('query: the memory limit holds even with a larger one in NODE_OPTIONS', async (t) => {
+  const before = process.env.NODE_OPTIONS
+  process.env.NODE_OPTIONS = '--max-old-space-size=4096'
+  t.after(() => {
+    if (before === undefined) delete process.env.NODE_OPTIONS
+    else process.env.NODE_OPTIONS = before
+  })
+
+  const started = Date.now()
+  await assert.rejects(
+    query({ host: '127.0.0.1', port: 1 }, { script: path.join(__dirname, 'helpers/memory-hog.js'), timeout: 15000 }),
+    /stopped early/
+  )
+  assert.ok(Date.now() - started < 15000, `not stopped at ${MEMORY_MB} MB`)
+})
+
+test('query: gives up when the query takes too long', async (t) => {
   const server = await startServer('silent')
   t.after(server.close)
 

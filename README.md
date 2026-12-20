@@ -14,7 +14,7 @@ Requires NodeBB 4.
 2. Go to Admin → Plugins → Minecraft Widgets and enter the server name and address. The port is only needed when the server does not use 25565.
 3. Go to Admin → Extend → Widgets and drag "Minecraft Basic Status" into a widget area.
 
-The server is queried once a minute. The player counts, the online indicator and the server icon update on open pages without a reload. When NodeBB runs several processes, only the primary process queries the server and shares the result with the others.
+The server is queried once a minute, in a separate worker thread with its own memory limit and a time limit, so a server that misbehaves can't slow down the forum. Only a 64x64 PNG is accepted as the server icon, as in the Minecraft client. The player counts, the online indicator and the server icon update on open pages without a reload. When NodeBB runs several processes, only the primary process queries the server and shares the result with the others.
 
 ## Settings
 

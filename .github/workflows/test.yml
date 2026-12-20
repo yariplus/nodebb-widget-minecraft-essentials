@@ -19,8 +19,11 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
       - name: Check syntax
-        run: for f in library.js lib/*.js public/js/*.js test/*.js; do node --check "$f"; done
+        run: for f in library.js lib/*.js public/js/*.js test/*.js test/helpers/*.js; do node --check "$f"; done
 
       - name: Unit tests
         run: npm test

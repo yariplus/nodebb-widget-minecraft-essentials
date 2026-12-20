@@ -9,7 +9,6 @@
 	],
 	"hooks": [
 		{ "hook": "static:app.load",                "method": "load" },
-		{ "hook": "action:settings.set",            "method": "settingsSet" },
 		{ "hook": "filter:config.get",              "method": "getConfig" },
 		{ "hook": "filter:widgets.getWidgets",      "method": "getWidgets" },
 		{ "hook": "filter:admin.header.build",      "method": "addAdminNavigation" },

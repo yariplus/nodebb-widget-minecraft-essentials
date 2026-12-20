@@ -3,6 +3,9 @@
   "version": "2.0.0",
   "description": "Basic Minecraft Widgets for NodeBB",
   "main": "library.js",
+  "scripts": {
+    "test": "node --test"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/yariplus/nodebb-widget-minecraft-essentials"

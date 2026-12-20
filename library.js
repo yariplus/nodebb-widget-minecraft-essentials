@@ -1,6 +1,8 @@
 'use strict'
 
+const meta = require.main.require('./src/meta')
 const routeHelpers = require.main.require('./src/routes/helpers')
+const translator = require.main.require('./src/translator')
 
 const status = require('./lib/status')
 
@@ -12,15 +14,10 @@ plugin.load = async ({ app: _app, router }) => {
   app = _app
 
   routeHelpers.setupAdminPageRoute(router, '/admin/plugins/minecraft-widgets', (req, res) => {
-    res.render('admin/plugins/minecraft-widgets', { title: 'Minecraft Widgets' })
+    res.render('admin/plugins/minecraft-widgets', { title: '[[mw:minecraft_widgets]]' })
   })
 
   await status.start()
-}
-
-// Query again as soon as the settings are saved.
-plugin.settingsSet = async ({ plugin: hash }) => {
-  if (hash === 'minecraft-widgets') await status.start()
 }
 
 plugin.getConfig = async (config) => {
@@ -33,7 +30,7 @@ plugin.getConfig = async (config) => {
     isServerOnline: state.isServerOnline,
     onlinePlayers: state.onlinePlayers,
     maxPlayers: state.maxPlayers,
-    icon: settings.navbarStatus && settings.showIcon ? state.icon : null,
+    icon: settings.navbarStatus ? state.icon : null,
   }
 
   return config
@@ -43,7 +40,7 @@ plugin.addAdminNavigation = async (header) => {
   header.plugins.push({
     route: '/plugins/minecraft-widgets',
     icon: 'fa-cube',
-    name: 'Minecraft Widgets',
+    name: '[[mw:minecraft_widgets]]',
   })
 
   return header
@@ -52,9 +49,14 @@ plugin.addAdminNavigation = async (header) => {
 plugin.getWidgets = async (widgets) => {
   widgets.push({
     widget: 'mw-status',
+    // Like the core widgets, the name and description are not translated by
+    // the widgets page.
     name: 'Minecraft Basic Status',
     description: 'Lists information on a Minecraft server.',
-    content: await app.renderAsync('admin/widgets/mw-status', {}),
+    content: await translator.translate(
+      await app.renderAsync('admin/widgets/mw-status', {}),
+      meta.config.defaultLang || 'en-GB'
+    ),
   })
 
   return widgets
@@ -63,12 +65,16 @@ plugin.getWidgets = async (widgets) => {
 plugin.renderStatus = async (widget) => {
   const { settings, state } = status.get()
 
-  widget.html = await app.renderAsync('widgets/mw-status', {
+  const html = await app.renderAsync('widgets/mw-status', {
     ...state,
     name: settings.name,
     address: settings.address,
-    icon: settings.showIcon ? state.icon : null,
   })
+
+  // Widget HTML is not run through the translator by NodeBB.
+  const locals = widget.res && widget.res.locals
+  const lang = (locals && locals.config && locals.config.userLang) || meta.config.defaultLang || 'en-GB'
+  widget.html = await translator.translate(html, lang)
 
   return widget
 }

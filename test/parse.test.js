@@ -3,7 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 
-const { parseAddress, parseSettings, cleanIcon } = require('../lib/parse')
+const { parseAddress, parseSettings, cleanIcon, cleanCount, MAX_ICON_LENGTH } = require('../lib/parse')
 
 test('parseAddress: host only', () => {
   assert.deepStrictEqual(parseAddress('play.example.com', ''), { host: 'play.example.com', port: null })
@@ -64,4 +64,22 @@ test('cleanIcon', () => {
   assert.strictEqual(cleanIcon('data:image/svg+xml;base64,PHN2Zz4='), null)
   assert.strictEqual(cleanIcon('javascript:alert(1)'), null)
   assert.strictEqual(cleanIcon(undefined), null)
+})
+
+test('cleanCount: keeps whole numbers', () => {
+  assert.strictEqual(cleanCount(0), 0)
+  assert.strictEqual(cleanCount(42), 42)
+  assert.strictEqual(cleanCount('17'), 17)
+})
+
+test('cleanCount: anything else is unknown', () => {
+  for (const value of [undefined, null, -1, 1.5, NaN, Infinity, '', 'abc', '[[a:b]]', '<b>1</b>', {}, [], true]) {
+    assert.strictEqual(cleanCount(value), '?')
+  }
+})
+
+test('cleanIcon: refuses oversized icons', () => {
+  const prefix = 'data:image/png;base64,'
+  assert.strictEqual(cleanIcon(prefix + 'A'.repeat(1000)), prefix + 'A'.repeat(1000))
+  assert.strictEqual(cleanIcon(prefix + 'A'.repeat(MAX_ICON_LENGTH)), null)
 })

@@ -65,10 +65,10 @@ plugin.getWidgets = async (widgets) => {
 plugin.renderStatus = async (widget) => {
   const { settings, state } = status.get()
 
-  // Widget HTML is not run through the translator by NodeBB. Only the
-  // plugin's own strings are translated: the whole HTML must not be, since it
-  // holds text from the settings and from the queried server, and translator
-  // tokens in that text would be expanded into markup.
+  // NodeBB doesn't translate widget HTML, so we translate our own strings
+  // here. Don't translate the finished HTML: it contains the server name and
+  // other text from outside, and any [[...]] tokens in it would turn into
+  // markup.
   const locals = widget.res && widget.res.locals
   const lang = (locals && locals.config && locals.config.userLang) || meta.config.defaultLang || 'en-GB'
   const [txPlayers, txPlayersOnline] = await Promise.all([

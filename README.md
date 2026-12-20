@@ -28,7 +28,7 @@ The server is queried once a minute. The player counts, the online indicator and
 
 ## Upgrading from 1.x
 
-Settings saved by 1.x are read as they are. The "Skip ServerQuery" setting is gone: the status ping and the query protocol are both tried automatically.
+Settings saved by 1.x still work. The "Skip ServerQuery" setting has been removed, since the plugin now tries both the status ping and the query protocol on its own.
 
 Removed in 2.0:
 

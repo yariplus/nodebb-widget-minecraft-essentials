@@ -4,6 +4,7 @@ const test = require('node:test')
 const assert = require('node:assert')
 
 const { parseAddress, parseSettings, cleanIcon, cleanCount, MAX_ICON_LENGTH } = require('../lib/parse')
+const { makePng, dataUri } = require('./helpers/png')
 
 test('parseAddress: host only', () => {
   assert.deepStrictEqual(parseAddress('play.example.com', ''), { host: 'play.example.com', port: null })
@@ -59,11 +60,47 @@ test('parseSettings: broken 1.x JSON falls back to defaults', () => {
   assert.strictEqual(parseSettings({ _: '{oops' }).address, '')
 })
 
-test('cleanIcon', () => {
-  assert.strictEqual(cleanIcon('data:image/png;base64,iVBO\nRw0K'), 'data:image/png;base64,iVBORw0K')
+test('cleanIcon: keeps a 64x64 PNG', () => {
+  const icon = dataUri(makePng(64, 64))
+  assert.strictEqual(cleanIcon(icon), icon)
+  assert.strictEqual(cleanIcon(icon.slice(0, 40) + '\n' + icon.slice(40)), icon)
+})
+
+test('cleanIcon: refuses anything that is not a PNG', () => {
   assert.strictEqual(cleanIcon('data:image/svg+xml;base64,PHN2Zz4='), null)
+  assert.strictEqual(cleanIcon('data:image/png;base64,PHN2Zz4='), null)
   assert.strictEqual(cleanIcon('javascript:alert(1)'), null)
   assert.strictEqual(cleanIcon(undefined), null)
+  assert.strictEqual(cleanIcon({}), null)
+})
+
+test('cleanIcon: refuses other sizes', () => {
+  assert.strictEqual(cleanIcon(dataUri(makePng(65, 64))), null)
+  assert.strictEqual(cleanIcon(dataUri(makePng(32, 32))), null)
+  // Small to send, but thousands of pixels wide.
+  assert.strictEqual(cleanIcon(dataUri(makePng(4000, 4000))), null)
+})
+
+test('cleanIcon: refuses animated and broken PNGs', () => {
+  assert.strictEqual(cleanIcon(dataUri(makePng(64, 64, { before: [['acTL', Buffer.alloc(8)]] }))), null)
+
+  const png = makePng(64, 64)
+  assert.strictEqual(cleanIcon(dataUri(png.subarray(0, png.length - 12))), null)
+
+  const iend = png.subarray(png.length - 12)
+  const noData = Buffer.concat([png.subarray(0, 33), iend])
+  assert.strictEqual(cleanIcon(dataUri(noData)), null)
+})
+
+test('cleanIcon: drops text, color profiles and anything after the image', () => {
+  const plain = dataUri(makePng(64, 64))
+  const extra = makePng(64, 64, {
+    before: [['tEXt', Buffer.from('Comment\0hello')], ['iCCP', Buffer.alloc(200)]],
+    after: [['zTXt', Buffer.alloc(50)]],
+    trailing: Buffer.from('<html>'),
+  })
+  assert.strictEqual(cleanIcon(dataUri(extra)), plain)
+  assert.strictEqual(cleanIcon(cleanIcon(dataUri(extra))), plain)
 })
 
 test('cleanCount: keeps whole numbers', () => {
@@ -79,7 +116,7 @@ test('cleanCount: anything else is unknown', () => {
 })
 
 test('cleanIcon: refuses oversized icons', () => {
-  const prefix = 'data:image/png;base64,'
-  assert.strictEqual(cleanIcon(prefix + 'A'.repeat(1000)), prefix + 'A'.repeat(1000))
-  assert.strictEqual(cleanIcon(prefix + 'A'.repeat(MAX_ICON_LENGTH)), null)
+  const bloated = dataUri(makePng(64, 64, { before: [['tEXt', Buffer.alloc(MAX_ICON_LENGTH)]] }))
+  assert.strictEqual(cleanIcon(bloated), null)
+  assert.strictEqual(cleanIcon('data:image/png;base64,' + 'A'.repeat(MAX_ICON_LENGTH)), null)
 })

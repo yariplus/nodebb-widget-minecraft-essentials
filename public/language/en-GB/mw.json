@@ -10,7 +10,7 @@
 	"settings_address": "Server Address",
 	"settings_address_help": "The address that players use to connect to the server. host:port and IPv6 addresses ([2001:db8::1]:25565) are accepted.",
 	"settings_port": "Port",
-	"settings_port_help": "Only needed when the server does not use the default port, 25565. Leave empty to let the server's SRV record decide.",
+	"settings_port_help": "Only needed when the server does not use the default port, 25565. If the server has an SRV record, leave this empty to use it.",
 	"settings_display": "Display",
 	"settings_navbar": "Show status in the navigation?",
 	"settings_navbar_help": "Displays a mini server status in the site navigation and the mobile menu. Clicking it copies the server address.",

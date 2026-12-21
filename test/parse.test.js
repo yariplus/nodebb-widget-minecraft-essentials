@@ -3,7 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 
-const { parseAddress, parseSettings, cleanIcon, cleanCount, MAX_ICON_LENGTH } = require('../lib/parse')
+const { parseAddress, isOldFormat, parseSettings, toStored, cleanIcon, cleanCount, MAX_ICON_LENGTH } = require('../lib/parse')
 const { makePng, dataUri } = require('./helpers/png')
 
 test('parseAddress: host only', () => {
@@ -16,6 +16,12 @@ test('parseAddress: host:port', () => {
 
 test('parseAddress: the port setting wins', () => {
   assert.deepStrictEqual(parseAddress('play.example.com:25566', '25570'), { host: 'play.example.com', port: 25570 })
+})
+
+test('parseAddress: the default port counts as no port', () => {
+  assert.deepStrictEqual(parseAddress('play.example.com', '25565'), { host: 'play.example.com', port: null })
+  assert.deepStrictEqual(parseAddress('play.example.com:25565', ''), { host: 'play.example.com', port: null })
+  assert.deepStrictEqual(parseAddress('play.example.com:25566', '25565'), { host: 'play.example.com', port: null })
 })
 
 test('parseAddress: invalid ports are ignored', () => {
@@ -54,6 +60,18 @@ test('parseSettings: 1.x settings stored as JSON', () => {
   assert.deepStrictEqual(parseSettings(stored), {
     name: 'Old', address: 'mc.example.com', queryport: '25565', navbarStatus: true, showIcon: false,
   })
+})
+
+test('toStored: 1.x settings convert to what the settings page saves', () => {
+  const old = { _: JSON.stringify({ address: 'mc.example.com', queryport: '25566', name: 'Old', navbarStatus: true, showIcon: false }) }
+  assert.strictEqual(isOldFormat(old), true)
+
+  const stored = toStored(parseSettings(old))
+  assert.deepStrictEqual(stored, {
+    name: 'Old', address: 'mc.example.com', queryport: '25566', navbarStatus: 'on', showIcon: 'off',
+  })
+  assert.strictEqual(isOldFormat({ ...old, ...stored }), false)
+  assert.deepStrictEqual(parseSettings({ ...old, ...stored }), parseSettings(old))
 })
 
 test('parseSettings: broken 1.x JSON falls back to defaults', () => {

@@ -22,13 +22,13 @@ The server is queried once a minute, in a short-lived child process with its own
 |---|---|
 | Server Name | The name shown in the widget. |
 | Server Address | The address players connect to. `host:port`, IPv6 and `[ipv6]:port` are accepted. |
-| Port | Overrides the port. Leave empty to use the server's `_minecraft._tcp` SRV record, or 25565 when there is none. |
+| Port | Overrides the port. When empty or 25565, the server's `_minecraft._tcp` SRV record is used if there is one, as in the Minecraft client. |
 | Show status in the navigation? | Adds the online indicator, address and player count to the main navigation, and to the mobile menu in Harmony. Clicking it copies the address. |
 | Show server icon? | Uses the server's icon in place of the green check mark while the server is online. |
 
 ## Upgrading from 1.x
 
-Settings saved by 1.x still work. The "Skip ServerQuery" setting has been removed, since the plugin now tries both the status ping and the query protocol on its own.
+Settings saved by 1.x are converted the first time the plugin starts. The "Skip ServerQuery" setting has been removed, since the plugin now tries both the status ping and the query protocol on its own.
 
 Removed in 2.0:
 

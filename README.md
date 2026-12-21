@@ -6,7 +6,7 @@ The forum queries the server directly, so nothing has to be installed on the Min
 
 This plugin is for small forums with a single Minecraft server. For more advanced features, use [nodebb-plugin-minecraft-integration](https://www.npmjs.com/package/nodebb-plugin-minecraft-integration) instead, which talks to a companion plugin on the Minecraft server.
 
-Requires NodeBB 4.
+Requires NodeBB 4.14 or later.
 
 ## Setup
 

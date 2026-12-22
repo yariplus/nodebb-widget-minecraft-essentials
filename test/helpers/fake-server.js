@@ -8,6 +8,7 @@
 //   flaky   like normal, but drops the first connection
 //   flood   claims a huge reply and sends data as fast as it can
 //   silent  accepts the connection and never answers
+//   closed  closes the connection, like a server with enable-status=false
 //
 // Run it with child_process.fork to keep its work out of the test's process:
 // it sends its port to the parent once it is listening.
@@ -39,13 +40,15 @@ function statusPacket (mode) {
   return Buffer.concat([varint(body.length), body])
 }
 
-function startServer (mode) {
+// `onData` gets the first message of each connection.
+function startServer (mode, onData = () => {}) {
   let connections = 0
   const server = net.createServer((socket) => {
     connections++
     socket.on('error', () => {})
-    socket.once('data', () => {
-      if (mode === 'flaky' && connections === 1) {
+    socket.once('data', (data) => {
+      onData(data)
+      if (mode === 'closed' || (mode === 'flaky' && connections === 1)) {
         socket.destroy()
       } else if (['normal', 'hidden', 'flaky'].includes(mode)) {
         socket.write(statusPacket(mode))
@@ -65,8 +68,8 @@ function startServer (mode) {
 }
 
 // Answers the query protocol (UDP) on the same port with 7/50 players, like a
-// server behind a proxy. `gamePort` is the port it says players join through.
-function startQueryServer (port = 0, gamePort = 25565) {
+// server behind a proxy.
+function startQueryServer (port = 0) {
   const socket = dgram.createSocket('udp4')
   socket.on('message', (message, from) => {
     if (message.readUInt16BE(0) !== 0xfefd) return
@@ -74,7 +77,7 @@ function startQueryServer (port = 0, gamePort = 25565) {
     const id = message.subarray(3, 7)
     const body = type === 9
       ? Buffer.from('12345\0')
-      : Buffer.from(`splitnum\0\x80\0hostname\0Test\0numplayers\x007\0maxplayers\x0050\0hostport\0${gamePort || socket.address().port}\0\0\x01player_\0\0\0`, 'latin1')
+      : Buffer.from('splitnum\0\x80\0hostname\0Test\0numplayers\x007\0maxplayers\x0050\0\0\x01player_\0\0\0', 'latin1')
     socket.send(Buffer.concat([Buffer.from([type]), id, body]), from.port, from.address)
   })
 

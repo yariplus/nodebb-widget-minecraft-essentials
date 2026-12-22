@@ -50,4 +50,8 @@
 // Persona's top bar has to fit next to the other items.
 .navbar .mw-navbar-status .servername {
 	max-width: 12rem;
+
+	@media (max-width: 1199.98px) {
+		max-width: 7rem;
+	}
 }

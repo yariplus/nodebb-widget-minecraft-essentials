@@ -5,7 +5,7 @@ const assert = require('node:assert')
 const path = require('node:path')
 const EventEmitter = require('node:events')
 
-const { startServer } = require('./helpers/fake-server')
+const { startServer, startQueryServer } = require('./helpers/fake-server')
 
 // What the primary process publishes about a server.
 const message = (address, status) => ({ server: JSON.stringify([address, '']), status })
@@ -168,6 +168,22 @@ test('status: a port that only answers the query protocol is not shown', async (
   const online = { isServerOnline: true, onlinePlayers: 7, maxPlayers: 50, icon: null, queryOnly: true }
   pubsub.publish('minecraft-widgets:state', { server, status: online })
   assert.strictEqual(status.get().address, 'mc.example.com')
+})
+
+test('status: the shown address stays the same while the server is down', async (t) => {
+  const udp = await startQueryServer()
+  const { status, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(udp.port) } })
+
+  let update = nextSent()
+  await status.start()
+  const up = await update
+  udp.close()
+  assert.strictEqual(up.isServerOnline, true)
+  assert.strictEqual(up.address, '127.0.0.1')
+
+  update = nextSent()
+  t.mock.timers.tick(60000)
+  assert.deepStrictEqual(await update, { ...up, isServerOnline: false, onlinePlayers: '?', maxPlayers: '?' })
 })
 
 test('status: a failure at the old address is not blamed on the new one', async (t) => {

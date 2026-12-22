@@ -2,6 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert')
+const net = require('node:net')
 const path = require('node:path')
 const { fork } = require('node:child_process')
 const { monitorEventLoopDelay } = require('node:perf_hooks')
@@ -96,6 +97,30 @@ test('query: one lost reply does not switch to the counts from the query protoco
 
   const status = await query({ host: '127.0.0.1', port: server.port })
   assert.strictEqual(status.onlinePlayers, 3)
+})
+
+test('query: a server that sends the end of its status separately', async (t) => {
+  const server = await startServer('split')
+  t.after(server.close)
+
+  const status = await query({ host: '127.0.0.1', port: server.port })
+  assert.strictEqual(status.onlinePlayers, 3)
+})
+
+test('query: a reply longer than the protocol allows is not read to the end', async (t) => {
+  const durations = []
+  const server = net.createServer((socket) => {
+    const started = Date.now()
+    socket.on('error', () => {})
+    socket.on('close', () => durations.push(Date.now() - started))
+    // The start of a packet of 2 GB.
+    socket.once('data', () => socket.write(Buffer.from('ffffffff0700ffffffff07', 'hex')))
+  })
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => server.close())
+
+  await assert.rejects(query({ host: '127.0.0.1', port: server.address().port }), /No answer/)
+  assert.ok(durations.length && Math.max(...durations) < 1000, `connected for ${durations}ms`)
 })
 
 test('query: a server that floods the connection fails without stalling this process', async (t) => {

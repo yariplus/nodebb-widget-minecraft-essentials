@@ -6,6 +6,7 @@
 //   normal  answers with 3/20 players and a 64x64 icon
 //   hidden  like normal, but leaves out the player counts
 //   flaky   like normal, but drops the first connection
+//   split   like normal, but sends the last byte separately
 //   flood   claims a huge reply and sends data as fast as it can
 //   silent  accepts the connection and never answers
 //   closed  closes the connection, like a server with enable-status=false
@@ -46,12 +47,17 @@ function startServer (mode, onData = () => {}) {
   const server = net.createServer((socket) => {
     connections++
     socket.on('error', () => {})
+    socket.setNoDelay()
     socket.once('data', (data) => {
       onData(data)
       if (mode === 'closed' || (mode === 'flaky' && connections === 1)) {
         socket.destroy()
       } else if (['normal', 'hidden', 'flaky'].includes(mode)) {
         socket.write(statusPacket(mode))
+      } else if (mode === 'split') {
+        const packet = statusPacket(mode)
+        socket.write(packet.subarray(0, -1))
+        setTimeout(() => socket.write(packet.subarray(-1)), 50)
       } else if (mode === 'flood') {
         socket.write(Buffer.concat([varint(2 ** 31 - 1), varint(0), varint(2 ** 31 - 10)]))
         const filler = Buffer.alloc(1 << 20, 0x41)

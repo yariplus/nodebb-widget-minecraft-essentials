@@ -4,13 +4,13 @@
 // the page up to date.
 
 $(function () {
+	// What the page shows: the server's name, address and status. Missing when
+	// the plugin was turned off without a rebuild.
 	const mw = config.MinecraftWidgets
-	let current = mw ? {
-		isServerOnline: mw.isServerOnline,
-		onlinePlayers: mw.onlinePlayers,
-		maxPlayers: mw.maxPlayers,
-		icon: mw.icon,
-	} : null
+	if (!mw) return
+
+	// The last update from the forum. Null until the page is connected.
+	let latest = null
 
 	function navIconHtml (status) {
 		if (!status.isServerOnline) return '<i class="fa fa-fw fa-times-circle text-danger"></i>'
@@ -65,9 +65,9 @@ $(function () {
 
 		item.attr('title', mw.name)
 		item.find('.servername').text(mw.address)
-		item.find('.mw-navbar-icon').html(navIconHtml(current))
-		item.find('.mwOnlinePlayers').text(current.onlinePlayers)
-		item.find('.mwMaxPlayers').text(current.maxPlayers)
+		item.find('.mw-navbar-icon').html(navIconHtml(mw))
+		item.find('.mwOnlinePlayers').text(mw.onlinePlayers)
+		item.find('.mwMaxPlayers').text(mw.maxPlayers)
 		item.find('a').on('click', onClick)
 
 		require(['translator'], function (translator) {
@@ -79,7 +79,22 @@ $(function () {
 		return item
 	}
 
-	function addNavbarStatus () {
+	function updateNavbarStatus () {
+		const items = $('.mw-navbar-status')
+
+		if (!mw.navbarStatus || !mw.address) {
+			items.remove()
+			return
+		}
+
+		items.each(function () {
+			// Bootstrap moves the title once the item has a tooltip.
+			const title = this.hasAttribute('data-bs-original-title') ? 'data-bs-original-title' : 'title'
+			this.setAttribute(title, mw.name)
+		})
+		items.find('.servername').text(mw.address)
+		items.find('.mw-navbar-icon').html(navIconHtml(mw))
+
 		// Desktop sidebar.
 		const nav = $('#main-nav')
 		if (nav.length && !nav.find('.mw-navbar-status').length) nav.append(makeItem(false))
@@ -91,23 +106,35 @@ $(function () {
 		})
 	}
 
-	if (mw && mw.navbarStatus && mw.address) addNavbarStatus()
+	updateNavbarStatus()
 
 	function showStatus (status) {
-		current = status
+		latest = status
+		Object.assign(mw, status)
 
-		$('.mwOnlinePlayers').text(status.onlinePlayers)
-		$('.mwMaxPlayers').text(status.maxPlayers)
-		$('.mw-navbar-icon').html(navIconHtml(status))
-		$('.mw-status-icon').html(widgetIconHtml(status))
+		updateNavbarStatus()
+		$('.mw-name').text(mw.name)
+		$('.mw-address').text(mw.address)
+		$('.mw-status-icon').html(widgetIconHtml(mw))
+		$('.mwOnlinePlayers').text(mw.onlinePlayers)
+		$('.mwMaxPlayers').text(mw.maxPlayers)
 	}
 
 	socket.on('mw.StatusUpdate', showStatus)
 
-	// Updates sent while the connection was down are lost, so ask again.
-	$(window).on('action:reconnected', function () {
+	// Updates sent while there was no connection are lost, also those between
+	// loading the page and connecting, so ask for the status.
+	function askStatus () {
 		socket.emit('plugins.minecraftWidgets.getStatus', {}, function (err, status) {
 			if (!err && status) showStatus(status)
 		})
+	}
+	$(window).on('action:connected action:reconnected', askStatus)
+	if (socket.connected) askStatus()
+
+	// An update can also arrive while the next page is still loading. The widget
+	// on that page then has the status from before it.
+	$(window).on('action:ajaxify.end', function () {
+		if (latest && socket.connected) showStatus(latest)
 	})
 })

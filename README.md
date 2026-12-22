@@ -14,7 +14,7 @@ Requires NodeBB 4.14 or later.
 2. Go to Admin → Plugins → Minecraft Widgets and enter the server name and address. The port is only needed when the server does not use 25565.
 3. Go to Admin → Extend → Widgets and drag "Minecraft Basic Status" into a widget area.
 
-The server is queried once a minute, in a short-lived child process with its own memory limit and a time limit, so a server that misbehaves can't slow down the forum. Only a 64x64 PNG is accepted as the server icon, as in the Minecraft client. The player counts, the online indicator and the server icon update on open pages without a reload. When NodeBB runs several processes, only the primary process queries the server and shares the result with the others.
+The server is queried once a minute, in a short-lived child process with its own memory limit and a time limit, so a server that misbehaves can't slow down the forum. Only a 64x64 PNG is accepted as the server icon, as in the Minecraft client. When the server hides its player counts, they show as `?/?`. Open pages update without a reload, both when the status changes and when the settings do. When NodeBB runs several processes, only the primary process queries the server and shares the result with the others.
 
 ## Settings
 
@@ -22,7 +22,7 @@ The server is queried once a minute, in a short-lived child process with its own
 |---|---|
 | Server Name | The name shown in the widget. |
 | Server Address | The address players connect to. `host:port`, IPv6 and `[ipv6]:port` are accepted. |
-| Port | Overrides the port. When empty or 25565, the server's `_minecraft._tcp` SRV record is used if there is one, as in the Minecraft client. |
+| Port | Overrides the port, and is added to the address that visitors see and copy. When empty or 25565, the server's `_minecraft._tcp` SRV record is used if there is one, as in the Minecraft client. |
 | Show status in the navigation? | Adds the online indicator, address and player count to the main navigation, and to the mobile menu in Harmony. Clicking it copies the address. |
 | Show server icon? | Uses the server's icon in place of the green check mark while the server is online. |
 

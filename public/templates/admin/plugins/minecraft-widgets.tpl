@@ -15,7 +15,7 @@
 
 					<div class="mb-3">
 						<label class="form-label" for="mw-address">{{tx("mw:settings_address")}}</label>
-						<input id="mw-address" name="address" class="form-control" type="text" placeholder="play.example.com">
+						<input id="mw-address" name="address" class="form-control" type="text" placeholder="play.example.com" pattern="\s*[^\s\/]*\s*" title="{{tx("mw:settings_address_invalid")}}">
 						<p class="form-text">{{tx("mw:settings_address_help")}}</p>
 					</div>
 

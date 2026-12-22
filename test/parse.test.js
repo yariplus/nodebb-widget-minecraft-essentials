@@ -3,7 +3,7 @@
 const test = require('node:test')
 const assert = require('node:assert')
 
-const { parseAddress, isOldFormat, parseSettings, toStored, cleanIcon, cleanCount, MAX_ICON_LENGTH } = require('../lib/parse')
+const { parseAddress, displayAddress, isOldFormat, parseSettings, toStored, cleanIcon, cleanCount, MAX_ICON_LENGTH } = require('../lib/parse')
 const { makePng, dataUri } = require('./helpers/png')
 
 test('parseAddress: host only', () => {
@@ -41,6 +41,29 @@ test('parseAddress: nothing to query', () => {
   assert.strictEqual(parseAddress('', ''), null)
   assert.strictEqual(parseAddress('0.0.0.0', ''), null)
   assert.strictEqual(parseAddress('not a host', ''), null)
+})
+
+test('parseAddress: a port setting that is not a whole number is ignored', () => {
+  for (const port of ['1e4', '25566.5', '25566x', '-5']) {
+    assert.deepStrictEqual(parseAddress('play.example.com', port), { host: 'play.example.com', port: null })
+  }
+})
+
+test('displayAddress: includes the port players need', () => {
+  assert.strictEqual(displayAddress('play.example.com', '25566'), 'play.example.com:25566')
+  assert.strictEqual(displayAddress('play.example.com:25566', '25570'), 'play.example.com:25570')
+  assert.strictEqual(displayAddress('2001:db8::1', '25566'), '[2001:db8::1]:25566')
+  assert.strictEqual(displayAddress('[2001:db8::1]', '25566'), '[2001:db8::1]:25566')
+})
+
+test('displayAddress: leaves the address alone without a port to add', () => {
+  assert.strictEqual(displayAddress('play.example.com', ''), 'play.example.com')
+  assert.strictEqual(displayAddress('play.example.com', '25565'), 'play.example.com')
+  assert.strictEqual(displayAddress('play.example.com:25566', ''), 'play.example.com:25566')
+  assert.strictEqual(displayAddress('play.example.com:25566', '25565'), 'play.example.com')
+  assert.strictEqual(displayAddress('play.example.com', '99999'), 'play.example.com')
+  assert.strictEqual(displayAddress('', '25566'), '')
+  assert.strictEqual(displayAddress('not a host', '25566'), 'not a host')
 })
 
 test('parseSettings: defaults', () => {

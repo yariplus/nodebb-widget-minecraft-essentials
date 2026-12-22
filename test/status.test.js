@@ -74,7 +74,7 @@ test('status: other processes pass changes on to their own pages, once', async (
   const online = { isServerOnline: true, onlinePlayers: 3, maxPlayers: 20, icon: null }
   pubsub.publish('minecraft-widgets:state', online)
   pubsub.publish('minecraft-widgets:state', online)
-  assert.deepStrictEqual(sent, [online])
+  assert.deepStrictEqual(sent, [{ navbarStatus: false, name: 'A Minecraft Server', address: 'mc.example.com', ...online }])
 })
 
 test('status: 1.x settings are converted only once', async (t) => {
@@ -89,5 +89,64 @@ test('status: 1.x settings are converted only once', async (t) => {
   saved.name = 'New'
   await status.start()
   assert.strictEqual(saved.name, 'New')
-  assert.strictEqual(status.get().settings.name, 'New')
+  assert.strictEqual(status.get().name, 'New')
+})
+
+test('status: saving other settings keeps the status and updates open pages at once', async (t) => {
+  const server = await startServer('normal')
+  t.after(server.close)
+  const stored = { name: 'Old', address: '127.0.0.1', queryport: String(server.port) }
+  const { status, settings, sent, nextSent } = loadStatus(t, { stored })
+
+  let update = nextSent()
+  await status.start()
+  await update
+
+  update = nextSent()
+  await settings.set('minecraft-widgets', { name: 'New' })
+  const now = await update
+  assert.strictEqual(now.name, 'New')
+  assert.strictEqual(now.isServerOnline, true)
+  assert.strictEqual(now.address, `127.0.0.1:${server.port}`)
+  assert.strictEqual(sent.some(entry => !entry.isServerOnline), false)
+})
+
+test('status: a new address is not shown with the status of the old one', async (t) => {
+  const { status, pubsub, settings, sent } = loadStatus(t, { stored: { address: 'one.example.com' }, isPrimary: false })
+  const online = { isServerOnline: true, onlinePlayers: 3, maxPlayers: 20, icon: null }
+  await status.start()
+  assert.strictEqual(status.getKnown(), null)
+  pubsub.publish('minecraft-widgets:state', online)
+  assert.strictEqual(status.getKnown().onlinePlayers, 3)
+
+  await settings.set('minecraft-widgets', { address: 'two.example.com' })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.strictEqual(status.get().address, 'two.example.com')
+  assert.strictEqual(status.get().isServerOnline, false)
+  assert.strictEqual(status.getKnown(), null)
+
+  pubsub.publish('minecraft-widgets:state', online)
+  assert.deepStrictEqual(sent.map(entry => entry.address), ['one.example.com', 'two.example.com'])
+})
+
+test('status: a process that starts late gets the status from the primary one', async (t) => {
+  const { status, pubsub, nextSent } = loadStatus(t, { stored: { address: '' } })
+  const published = []
+  pubsub.on('minecraft-widgets:state', next => published.push(next))
+
+  const update = nextSent()
+  await status.start()
+  await update
+  assert.strictEqual(published.length, 1)
+
+  pubsub.publish('minecraft-widgets:request')
+  assert.deepStrictEqual(published[1], published[0])
+})
+
+test('status: a late process asks for the status', async (t) => {
+  const { status, pubsub } = loadStatus(t, { stored: { address: 'mc.example.com' }, isPrimary: false })
+  let asked = 0
+  pubsub.on('minecraft-widgets:request', () => { asked++ })
+  await status.start()
+  assert.strictEqual(asked, 1)
 })

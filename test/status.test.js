@@ -186,7 +186,25 @@ test('status: the shown address stays the same while the server is down', async 
   assert.deepStrictEqual(await update, { ...up, isServerOnline: false, onlinePlayers: '?', maxPlayers: '?' })
 })
 
-test('status: a port that players could join through stays in the address', { timeout: 30000 }, async (t) => {
+test('status: a query port that did not answer at first is not taken for the game port', async (t) => {
+  const closed = await startQueryServer()
+  closed.close()
+  const { status, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(closed.port) } })
+
+  let update = nextSent()
+  await status.start()
+  assert.strictEqual((await update).isServerOnline, false)
+
+  const udp = await startQueryServer(closed.port)
+  t.after(udp.close)
+  update = nextSent()
+  t.mock.timers.tick(60000)
+  const up = await update
+  assert.strictEqual(up.isServerOnline, true)
+  assert.strictEqual(up.address, '127.0.0.1')
+})
+
+test('status: a port that players could join through stays in the address', async (t) => {
   const server = await startServer('normal')
   const udp = await startQueryServer(server.port)
   t.after(udp.close)

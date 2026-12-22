@@ -71,6 +71,15 @@ test('query: a server that only answers the query protocol', async (t) => {
   assert.deepStrictEqual(status, { onlinePlayers: 7, maxPlayers: 50, icon: null, queryOnly: true })
 })
 
+test('query: a connection to itself does not count as a port that accepts connections', async (t) => {
+  setNodeOptions(t, `--require ${path.join(__dirname, 'helpers/self-connect.js')}`)
+  const udp = await startQueryServer()
+  t.after(udp.close)
+
+  const status = await query({ host: '127.0.0.1', port: udp.port })
+  assert.strictEqual(status.queryOnly, true)
+})
+
 test('query: a server that ignores the status ping, but accepts connections', async (t) => {
   const server = await startServer('closed')
   t.after(server.close)

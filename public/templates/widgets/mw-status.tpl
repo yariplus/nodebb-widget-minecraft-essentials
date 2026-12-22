@@ -1,4 +1,4 @@
-<div class="mw-container d-flex align-items-center gap-3">
+<div class="mw-container d-flex flex-wrap align-items-center gap-3">
 	<div class="mw-status-icon flex-shrink-0">
 		{{{ if isServerOnline }}}
 			{{{ if icon }}}
@@ -10,9 +10,9 @@
 			<i class="fa fa-exclamation-circle text-danger"></i>
 		{{{ end }}}
 	</div>
-	<div class="flex-grow-1 text-truncate">
-		<div class="fs-5 text-truncate">{name}</div>
-		<div class="text-muted text-truncate">{address}</div>
+	<div class="mw-server text-break">
+		<div class="mw-name fs-5">{name}</div>
+		<div class="mw-address text-muted">{address}</div>
 	</div>
 	<div class="flex-shrink-0 text-center mw-players" title="{txPlayersOnline}" aria-label="{txPlayersOnline}">
 		<div><span class="mwOnlinePlayers">{onlinePlayers}</span>/<span class="mwMaxPlayers">{maxPlayers}</span></div>

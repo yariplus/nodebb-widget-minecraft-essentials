@@ -18,23 +18,18 @@ plugin.load = async ({ app: _app, router }) => {
     res.render('admin/plugins/minecraft-widgets', { title: '[[mw:minecraft_widgets]]' })
   })
 
-  // For pages that lost their connection and may have missed an update.
-  sockets.minecraftWidgets = { getStatus: async () => status.get().state }
+  // For pages that may have missed an update while they had no connection.
+  sockets.minecraftWidgets = { getStatus: async () => status.getKnown() }
 
   await status.start()
 }
 
 plugin.getConfig = async (config) => {
-  const { settings, state } = status.get()
+  const current = status.get()
 
   config.MinecraftWidgets = {
-    navbarStatus: settings.navbarStatus,
-    name: settings.name,
-    address: settings.address,
-    isServerOnline: state.isServerOnline,
-    onlinePlayers: state.onlinePlayers,
-    maxPlayers: state.maxPlayers,
-    icon: settings.navbarStatus ? state.icon : null,
+    ...current,
+    icon: current.navbarStatus ? current.icon : null,
   }
 
   return config
@@ -67,23 +62,19 @@ plugin.getWidgets = async (widgets) => {
 }
 
 plugin.renderStatus = async (widget) => {
-  const { settings, state } = status.get()
-
   // NodeBB doesn't translate widget HTML, so we translate our own strings
   // here. Don't translate the finished HTML: it contains the server name and
   // other text from outside, and any [[...]] tokens in it would turn into
   // markup.
-  const locals = widget.res && widget.res.locals
-  const lang = (locals && locals.config && locals.config.userLang) || meta.config.defaultLang || 'en-GB'
+  const config = widget.templateData && widget.templateData.config
+  const lang = (config && config.userLang) || meta.config.defaultLang || 'en-GB'
   const [txPlayers, txPlayersOnline] = await Promise.all([
     translator.translate('[[mw:players]]', lang),
     translator.translate('[[mw:players_online]]', lang),
   ])
 
   widget.html = await app.renderAsync('widgets/mw-status', {
-    ...state,
-    name: settings.name,
-    address: settings.address,
+    ...status.get(),
     txPlayers,
     txPlayersOnline,
   })

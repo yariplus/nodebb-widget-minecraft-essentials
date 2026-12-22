@@ -4,6 +4,8 @@
 //
 // Modes:
 //   normal  answers with 3/20 players and a 64x64 icon
+//   hidden  like normal, but leaves out the player counts
+//   flaky   like normal, but drops the first connection
 //   flood   claims a huge reply and sends data as fast as it can
 //   silent  accepts the connection and never answers
 //
@@ -25,10 +27,10 @@ function varint (n) {
   return Buffer.from(out)
 }
 
-function statusPacket () {
+function statusPacket (mode) {
   const json = Buffer.from(JSON.stringify({
     version: { name: '1.21', protocol: 767 },
-    players: { max: 20, online: 3 },
+    players: mode === 'hidden' ? undefined : { max: 20, online: 3 },
     description: { text: 'Test server' },
     favicon: dataUri(makePng(64, 64)),
   }))
@@ -37,11 +39,15 @@ function statusPacket () {
 }
 
 function startServer (mode) {
+  let connections = 0
   const server = net.createServer((socket) => {
+    connections++
     socket.on('error', () => {})
     socket.once('data', () => {
-      if (mode === 'normal') {
-        socket.write(statusPacket())
+      if (mode === 'flaky' && connections === 1) {
+        socket.destroy()
+      } else if (['normal', 'hidden', 'flaky'].includes(mode)) {
+        socket.write(statusPacket(mode))
       } else if (mode === 'flood') {
         socket.write(Buffer.concat([varint(2 ** 31 - 1), varint(0), varint(2 ** 31 - 10)]))
         const filler = Buffer.alloc(1 << 20, 0x41)

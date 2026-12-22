@@ -10,6 +10,12 @@
 	}
 }
 
+// In a narrow sidebar, the player count moves below the address.
+.mw-server {
+	flex: 1 1 7rem;
+	min-width: 0;
+}
+
 .mw-navbar-status {
 	img {
 		height: 1.25em;

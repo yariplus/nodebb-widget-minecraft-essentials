@@ -23,12 +23,47 @@ function forkServer (t, mode) {
   })
 }
 
+// The query process gets these from this one.
+function setNodeOptions (t, options) {
+  const before = process.env.NODE_OPTIONS
+  process.env.NODE_OPTIONS = options
+  t.after(() => {
+    if (before === undefined) delete process.env.NODE_OPTIONS
+    else process.env.NODE_OPTIONS = before
+  })
+}
+
 test('query: reads the player counts and the icon', async (t) => {
   const server = await startServer('normal')
   t.after(server.close)
 
   const status = await query({ host: '127.0.0.1', port: server.port })
   assert.deepStrictEqual(status, { onlinePlayers: 3, maxPlayers: 20, icon: dataUri(makePng(64, 64)) })
+})
+
+test('query: a server that hides its player counts is online', async (t) => {
+  const server = await startServer('hidden')
+  t.after(server.close)
+
+  const status = await query({ host: '127.0.0.1', port: server.port })
+  assert.deepStrictEqual(status, { onlinePlayers: '?', maxPlayers: '?', icon: dataUri(makePng(64, 64)) })
+})
+
+test('query: one lost reply does not make the server offline', async (t) => {
+  const server = await startServer('flaky')
+  t.after(server.close)
+
+  const status = await query({ host: '127.0.0.1', port: server.port })
+  assert.strictEqual(status.onlinePlayers, 3)
+})
+
+test('query: finds a server that only listens on IPv4 when its name also has an IPv6 address', async (t) => {
+  setNodeOptions(t, `--require ${path.join(__dirname, 'helpers/dns.js')}`)
+  const server = await startServer('normal')
+  t.after(server.close)
+
+  const status = await query({ host: 'dual.example', port: server.port })
+  assert.strictEqual(status.onlinePlayers, 3)
 })
 
 test('query: a server that floods the connection fails without stalling this process', async (t) => {
@@ -44,12 +79,7 @@ test('query: a server that floods the connection fails without stalling this pro
 })
 
 test('query: the memory limit holds even with a larger one in NODE_OPTIONS', async (t) => {
-  const before = process.env.NODE_OPTIONS
-  process.env.NODE_OPTIONS = '--max-old-space-size=4096'
-  t.after(() => {
-    if (before === undefined) delete process.env.NODE_OPTIONS
-    else process.env.NODE_OPTIONS = before
-  })
+  setNodeOptions(t, '--max-old-space-size=4096')
 
   const started = Date.now()
   await assert.rejects(

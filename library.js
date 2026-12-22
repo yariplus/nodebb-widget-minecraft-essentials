@@ -68,15 +68,19 @@ plugin.renderStatus = async (widget) => {
   // markup.
   const config = widget.templateData && widget.templateData.config
   const lang = (config && config.userLang) || meta.config.defaultLang || 'en-GB'
-  const [txPlayers, txPlayersOnline] = await Promise.all([
+  const [txPlayers, txPlayersOnline, txOnline, txOffline] = await Promise.all([
     translator.translate('[[mw:players]]', lang),
     translator.translate('[[mw:players_online]]', lang),
+    translator.translate('[[global:online]]', lang),
+    translator.translate('[[global:offline]]', lang),
   ])
 
   widget.html = await app.renderAsync('widgets/mw-status', {
     ...status.get(),
     txPlayers,
     txPlayersOnline,
+    txOnline,
+    txOffline,
   })
 
   return widget

@@ -7,7 +7,7 @@ const { fork } = require('node:child_process')
 const { monitorEventLoopDelay } = require('node:perf_hooks')
 
 const { query, MEMORY_MB } = require('../lib/query')
-const { startServer } = require('./helpers/fake-server')
+const { startServer, startQueryServer } = require('./helpers/fake-server')
 const { makePng, dataUri } = require('./helpers/png')
 
 // Starts a fake server in its own process, so its work doesn't show up in
@@ -38,7 +38,7 @@ test('query: reads the player counts and the icon', async (t) => {
   t.after(server.close)
 
   const status = await query({ host: '127.0.0.1', port: server.port })
-  assert.deepStrictEqual(status, { onlinePlayers: 3, maxPlayers: 20, icon: dataUri(makePng(64, 64)) })
+  assert.deepStrictEqual(status, { onlinePlayers: 3, maxPlayers: 20, icon: dataUri(makePng(64, 64)), queryOnly: false })
 })
 
 test('query: a server that hides its player counts is online', async (t) => {
@@ -46,7 +46,36 @@ test('query: a server that hides its player counts is online', async (t) => {
   t.after(server.close)
 
   const status = await query({ host: '127.0.0.1', port: server.port })
-  assert.deepStrictEqual(status, { onlinePlayers: '?', maxPlayers: '?', icon: dataUri(makePng(64, 64)) })
+  assert.deepStrictEqual(status, { onlinePlayers: '?', maxPlayers: '?', icon: dataUri(makePng(64, 64)), queryOnly: false })
+})
+
+test('query: the status ping wins over the query protocol, also when it hides the counts', async (t) => {
+  for (const [mode, onlinePlayers] of [['normal', 3], ['hidden', '?']]) {
+    const server = await startServer(mode)
+    t.after(server.close)
+    const udp = await startQueryServer(server.port)
+    t.after(udp.close)
+
+    const status = await query({ host: '127.0.0.1', port: server.port })
+    assert.strictEqual(status.onlinePlayers, onlinePlayers)
+    assert.strictEqual(status.queryOnly, false)
+  }
+})
+
+test('query: a server that only answers the query protocol', async (t) => {
+  const udp = await startQueryServer()
+  t.after(udp.close)
+
+  const status = await query({ host: '127.0.0.1', port: udp.port })
+  assert.deepStrictEqual(status, { onlinePlayers: 7, maxPlayers: 50, icon: null, queryOnly: true })
+})
+
+test('query: a server that ignores the status ping, but is joined through this port', async (t) => {
+  const udp = await startQueryServer(0, null)
+  t.after(udp.close)
+
+  const status = await query({ host: '127.0.0.1', port: udp.port })
+  assert.deepStrictEqual(status, { onlinePlayers: 7, maxPlayers: 50, icon: null, queryOnly: false })
 })
 
 test('query: one lost reply does not make the server offline', async (t) => {

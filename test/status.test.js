@@ -7,6 +7,9 @@ const EventEmitter = require('node:events')
 
 const { startServer } = require('./helpers/fake-server')
 
+// What the primary process publishes about a server.
+const message = (address, status) => ({ server: JSON.stringify([address, '']), status })
+
 // Loads lib/status.js with stand-ins for the NodeBB modules it uses.
 function loadStatus (t, { stored, isPrimary = true }) {
   const pubsub = new EventEmitter()
@@ -14,6 +17,7 @@ function loadStatus (t, { stored, isPrimary = true }) {
 
   const sent = []
   const waiting = []
+  const warnings = []
   const settings = {
     get: async () => ({ ...stored }),
     // Like NodeBB before 4.17, this never removes old fields.
@@ -36,7 +40,7 @@ function loadStatus (t, { stored, isPrimary = true }) {
       },
     },
     nconf: { get: () => isPrimary },
-    winston: { info () {}, warn () {}, error: console.error },
+    winston: { info () {}, warn: text => warnings.push(text), error: console.error },
   }
 
   const file = path.join(__dirname, '../lib/status.js')
@@ -49,7 +53,7 @@ function loadStatus (t, { stored, isPrimary = true }) {
 
   t.mock.timers.enable({ apis: ['setInterval'] })
 
-  return { status, pubsub, settings, stored, sent, nextSent: () => new Promise(resolve => waiting.push(resolve)) }
+  return { status, pubsub, settings, stored, sent, warnings, nextSent: () => new Promise(resolve => waiting.push(resolve)) }
 }
 
 test('status: open pages are told when the new address is offline', async (t) => {
@@ -72,8 +76,8 @@ test('status: other processes pass changes on to their own pages, once', async (
   assert.strictEqual(sent.length, 0)
 
   const online = { isServerOnline: true, onlinePlayers: 3, maxPlayers: 20, icon: null }
-  pubsub.publish('minecraft-widgets:state', online)
-  pubsub.publish('minecraft-widgets:state', online)
+  pubsub.publish('minecraft-widgets:state', message('mc.example.com', online))
+  pubsub.publish('minecraft-widgets:state', message('mc.example.com', online))
   assert.deepStrictEqual(sent, [{ navbarStatus: false, name: 'A Minecraft Server', address: 'mc.example.com', ...online }])
 })
 
@@ -116,7 +120,7 @@ test('status: a new address is not shown with the status of the old one', async 
   const online = { isServerOnline: true, onlinePlayers: 3, maxPlayers: 20, icon: null }
   await status.start()
   assert.strictEqual(status.getKnown(), null)
-  pubsub.publish('minecraft-widgets:state', online)
+  pubsub.publish('minecraft-widgets:state', message('one.example.com', online))
   assert.strictEqual(status.getKnown().onlinePlayers, 3)
 
   await settings.set('minecraft-widgets', { address: 'two.example.com' })
@@ -125,7 +129,11 @@ test('status: a new address is not shown with the status of the old one', async 
   assert.strictEqual(status.get().isServerOnline, false)
   assert.strictEqual(status.getKnown(), null)
 
-  pubsub.publish('minecraft-widgets:state', online)
+  // The primary process may not have the new settings yet.
+  pubsub.publish('minecraft-widgets:state', message('one.example.com', online))
+  assert.strictEqual(status.getKnown(), null)
+
+  pubsub.publish('minecraft-widgets:state', message('two.example.com', online))
   assert.deepStrictEqual(sent.map(entry => entry.address), ['one.example.com', 'two.example.com'])
 })
 
@@ -149,4 +157,31 @@ test('status: a late process asks for the status', async (t) => {
   pubsub.on('minecraft-widgets:request', () => { asked++ })
   await status.start()
   assert.strictEqual(asked, 1)
+})
+
+test('status: a port that only answers the query protocol is not shown', async (t) => {
+  const { status, pubsub } = loadStatus(t, { stored: { address: 'mc.example.com', queryport: '25672' }, isPrimary: false })
+  await status.start()
+  assert.strictEqual(status.get().address, 'mc.example.com:25672')
+
+  const server = JSON.stringify(['mc.example.com', '25672'])
+  const online = { isServerOnline: true, onlinePlayers: 7, maxPlayers: 50, icon: null, queryOnly: true }
+  pubsub.publish('minecraft-widgets:state', { server, status: online })
+  assert.strictEqual(status.get().address, 'mc.example.com')
+})
+
+test('status: a failure at the old address is not blamed on the new one', async (t) => {
+  const server = await startServer('normal')
+  t.after(server.close)
+  const closed = await startServer('normal')
+  closed.close()
+  const { status, settings, warnings, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(closed.port) } })
+
+  await status.start()
+  const update = nextSent()
+  await settings.set('minecraft-widgets', { address: 'localhost', queryport: String(server.port) })
+  assert.strictEqual((await update).isServerOnline, true)
+  // Long enough for the first query to give up.
+  await new Promise(resolve => setTimeout(resolve, 3500))
+  assert.deepStrictEqual(warnings, [])
 })

@@ -1,5 +1,5 @@
 <div class="mw-container d-flex flex-wrap align-items-center gap-3">
-	<div class="mw-status-icon flex-shrink-0">
+	<div class="mw-status-icon flex-shrink-0" role="img" aria-label="{{{ if isServerOnline }}}{txOnline}{{{ else }}}{txOffline}{{{ end }}}" data-online="{txOnline}" data-offline="{txOffline}">
 		{{{ if isServerOnline }}}
 			{{{ if icon }}}
 			<img src="{icon}" alt="">
@@ -12,9 +12,9 @@
 	</div>
 	<div class="mw-server text-break">
 		<div class="mw-name fs-5">{name}</div>
-		<div class="mw-address text-muted">{address}</div>
+		<div class="text-muted"><bdi class="mw-address" dir="ltr">{address}</bdi></div>
 	</div>
-	<div class="flex-shrink-0 text-center mw-players" title="{txPlayersOnline}" aria-label="{txPlayersOnline}">
+	<div class="flex-shrink-0 text-center mw-players" title="{txPlayersOnline}">
 		<div><span class="mwOnlinePlayers">{onlinePlayers}</span>/<span class="mwMaxPlayers">{maxPlayers}</span></div>
 		<div class="text-muted small">{txPlayers}</div>
 	</div>

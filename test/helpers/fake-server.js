@@ -12,6 +12,7 @@
 // Run it with child_process.fork to keep its work out of the test's process:
 // it sends its port to the parent once it is listening.
 
+const dgram = require('dgram')
 const net = require('net')
 
 const { makePng, dataUri } = require('./png')
@@ -63,8 +64,27 @@ function startServer (mode) {
   })
 }
 
+// Answers the query protocol (UDP) on the same port with 7/50 players, like a
+// server behind a proxy. `gamePort` is the port it says players join through.
+function startQueryServer (port = 0, gamePort = 25565) {
+  const socket = dgram.createSocket('udp4')
+  socket.on('message', (message, from) => {
+    if (message.readUInt16BE(0) !== 0xfefd) return
+    const type = message[2]
+    const id = message.subarray(3, 7)
+    const body = type === 9
+      ? Buffer.from('12345\0')
+      : Buffer.from(`splitnum\0\x80\0hostname\0Test\0numplayers\x007\0maxplayers\x0050\0hostport\0${gamePort || socket.address().port}\0\0\x01player_\0\0\0`, 'latin1')
+    socket.send(Buffer.concat([Buffer.from([type]), id, body]), from.port, from.address)
+  })
+
+  return new Promise((resolve) => {
+    socket.bind(port, '127.0.0.1', () => resolve({ port: socket.address().port, close: () => socket.close() }))
+  })
+}
+
 if (process.send && process.env.MW_FAKE_SERVER) {
   startServer(process.env.MW_FAKE_SERVER).then(({ port }) => process.send(port))
 }
 
-module.exports = { startServer }
+module.exports = { startServer, startQueryServer }

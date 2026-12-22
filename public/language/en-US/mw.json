@@ -1,6 +1,7 @@
 {
 	"minecraft_widgets": "Minecraft Widgets",
 	"address_copied": "Server address copied",
+	"address_copy_manually": "The address could not be copied. Server address: %1",
 	"players": "Players",
 	"players_online": "Players online",
 	"widget_status_help": "The server is set under Plugins → Minecraft Widgets.",

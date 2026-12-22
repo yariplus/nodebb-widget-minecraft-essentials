@@ -16,10 +16,38 @@
 	min-width: 0;
 }
 
+// Coloured containers, like a green card, would hide the coloured icon and
+// make the grey text hard to read.
+[class*="text-bg-"] .mw-container {
+	.mw-status-icon i,
+	.text-muted {
+		color: inherit !important;
+	}
+
+	.text-muted {
+		opacity: 0.75;
+	}
+}
+
 .mw-navbar-status {
+	// Cut off a long address, so the player count stays visible.
+	.nav-link > span:first-child {
+		min-width: 0;
+	}
+
+	.servername {
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
 	img {
 		height: 1.25em;
 		width: 1.25em;
 		image-rendering: pixelated;
 	}
+}
+
+// Persona's top bar has to fit next to the other items.
+.navbar .mw-navbar-status .servername {
+	max-width: 12rem;
 }

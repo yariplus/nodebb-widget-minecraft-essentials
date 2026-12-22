@@ -2,6 +2,7 @@
 
 const meta = require.main.require('./src/meta')
 const routeHelpers = require.main.require('./src/routes/helpers')
+const sockets = require.main.require('./src/socket.io/plugins')
 const translator = require.main.require('./src/translator')
 
 const status = require('./lib/status')
@@ -16,6 +17,9 @@ plugin.load = async ({ app: _app, router }) => {
   routeHelpers.setupAdminPageRoute(router, '/admin/plugins/minecraft-widgets', (req, res) => {
     res.render('admin/plugins/minecraft-widgets', { title: '[[mw:minecraft_widgets]]' })
   })
+
+  // For pages that lost their connection and may have missed an update.
+  sockets.minecraftWidgets = { getStatus: async () => status.get().state }
 
   await status.start()
 }

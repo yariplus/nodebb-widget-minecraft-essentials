@@ -5,11 +5,19 @@ define('admin/plugins/minecraft-widgets', ['settings', 'alerts'], function (sett
 
 	ACP.init = function () {
 		const form = $('.minecraft-widgets-settings')
+		const saveBtn = $('#save')
 
-		settings.load('minecraft-widgets', form)
+		// Saving before the form is filled in would erase the settings, so Save
+		// stays off until they have loaded.
+		saveBtn.prop('disabled', true)
+		settings.load('minecraft-widgets', form, function (err) {
+			if (err) return alerts.error(err)
+			saveBtn.prop('disabled', false)
+		})
 
-		$('#save').on('click', function () {
-			settings.save('minecraft-widgets', form, function () {
+		saveBtn.on('click', function () {
+			settings.save('minecraft-widgets', form, function (err) {
+				if (err) return alerts.error(err)
 				alerts.success('[[admin/admin:changes-saved]]')
 			})
 		})

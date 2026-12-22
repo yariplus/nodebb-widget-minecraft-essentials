@@ -93,12 +93,21 @@ $(function () {
 
 	if (mw && mw.navbarStatus && mw.address) addNavbarStatus()
 
-	socket.on('mw.StatusUpdate', function (status) {
+	function showStatus (status) {
 		current = status
 
 		$('.mwOnlinePlayers').text(status.onlinePlayers)
 		$('.mwMaxPlayers').text(status.maxPlayers)
 		$('.mw-navbar-icon').html(navIconHtml(status))
 		$('.mw-status-icon').html(widgetIconHtml(status))
+	}
+
+	socket.on('mw.StatusUpdate', showStatus)
+
+	// Updates sent while the connection was down are lost, so ask again.
+	$(window).on('action:reconnected', function () {
+		socket.emit('plugins.minecraftWidgets.getStatus', {}, function (err, status) {
+			if (!err && status) showStatus(status)
+		})
 	})
 })

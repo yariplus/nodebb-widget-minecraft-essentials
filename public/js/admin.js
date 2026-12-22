@@ -12,11 +12,27 @@ define('admin/plugins/minecraft-widgets', ['settings', 'alerts'], function (sett
 		// disabled for this, because disabled fields are not filled in.
 		saveBtn.prop('disabled', true)
 		form.prop('inert', true)
-		settings.load('minecraft-widgets', form, function (err) {
-			if (err) return alerts.error(err)
-			saveBtn.prop('disabled', false)
-			form.prop('inert', false)
+
+		let loaded = false
+		let attempts = 0
+
+		function load () {
+			const attempt = ++attempts
+			settings.load('minecraft-widgets', form, function (err) {
+				// A newer attempt is about to fill in the form again.
+				if (attempt !== attempts) return
+				if (err) return alerts.error(err)
+				loaded = true
+				saveBtn.prop('disabled', false)
+				form.prop('inert', false)
+			})
+		}
+
+		// The answer never comes if the connection is lost in the meantime.
+		$(window).off('action:reconnected.mw').on('action:reconnected.mw', function () {
+			if (!loaded && form[0].isConnected) load()
 		})
+		load()
 
 		saveBtn.on('click', function () {
 			// The browser points out an address or port that can't work.

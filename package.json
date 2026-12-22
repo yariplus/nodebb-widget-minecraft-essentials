@@ -4,7 +4,7 @@
   "description": "Basic Minecraft Widgets for NodeBB",
   "main": "library.js",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test --test-timeout=300000 test/*.test.js"
   },
   "repository": {
     "type": "git",

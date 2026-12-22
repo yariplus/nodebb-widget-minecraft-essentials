@@ -186,6 +186,33 @@ test('status: the shown address stays the same while the server is down', async 
   assert.deepStrictEqual(await update, { ...up, isServerOnline: false, onlinePlayers: '?', maxPlayers: '?' })
 })
 
+test('status: the port stays in the address for one check when only the query protocol still answers', { timeout: 30000 }, async (t) => {
+  const server = await startServer('normal')
+  // Like behind Docker, it reports another port than the one players use.
+  const udp = await startQueryServer(server.port, 25565)
+  t.after(udp.close)
+  const { status, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(server.port) } })
+
+  let update = nextSent()
+  await status.start()
+  const address = `127.0.0.1:${server.port}`
+  const up = await update
+  server.close()
+  assert.strictEqual(up.address, address)
+  assert.strictEqual(up.onlinePlayers, 3)
+
+  update = nextSent()
+  t.mock.timers.tick(60000)
+  const stopping = await update
+  assert.strictEqual(stopping.onlinePlayers, 7)
+  assert.strictEqual(stopping.address, address)
+
+  // Still the same a minute later, so by now it's a separate query port.
+  update = nextSent()
+  t.mock.timers.tick(60000)
+  assert.strictEqual((await update).address, '127.0.0.1')
+})
+
 test('status: a failure at the old address is not blamed on the new one', async (t) => {
   const server = await startServer('normal')
   t.after(server.close)

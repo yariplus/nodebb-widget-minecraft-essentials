@@ -27,3 +27,6 @@ jobs:
 
       - name: Unit tests
         run: npm test
+
+      - name: Check the npm package
+        run: node .github/check-package.js

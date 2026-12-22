@@ -171,7 +171,7 @@ test('status: a port that only answers the query protocol is not shown', async (
 })
 
 test('status: the shown address stays the same while the server is down', async (t) => {
-  const udp = await startQueryServer()
+  const udp = await startQueryServer(0, 25565)
   const { status, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(udp.port) } })
 
   let update = nextSent()

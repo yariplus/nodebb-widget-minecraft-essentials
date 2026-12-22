@@ -26,6 +26,8 @@ The server is queried once a minute, in a short-lived child process with its own
 | Show status in the navigation? | Adds the online indicator, address and player count to the main navigation and the mobile menu. Clicking it copies the address. |
 | Show server icon? | Uses the server's icon in place of the green check mark while the server is online. |
 
+The name, address, status and player count are sent to every visitor, also when the widget is only shown to some groups. Don't enter a server whose address has to stay secret.
+
 ## Upgrading from 1.x
 
 Settings saved by 1.x are converted the first time the plugin starts. "Query Port" is now "Port", the port that players connect to. The "Skip ServerQuery" setting has been removed, since the plugin now tries both the status ping and the query protocol on its own.

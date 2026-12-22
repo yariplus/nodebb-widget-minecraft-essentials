@@ -74,9 +74,8 @@ function startServer (mode, onData = () => {}) {
 }
 
 // Answers the query protocol (UDP) on the same port with 7/50 players, like a
-// server behind a proxy. `gamePort` is the port it says players join through.
-// By default that is the one it answers on.
-function startQueryServer (port = 0, gamePort) {
+// server behind a proxy.
+function startQueryServer (port = 0) {
   const socket = dgram.createSocket('udp4')
   socket.on('message', (message, from) => {
     if (message.readUInt16BE(0) !== 0xfefd) return
@@ -84,7 +83,7 @@ function startQueryServer (port = 0, gamePort) {
     const id = message.subarray(3, 7)
     const body = type === 9
       ? Buffer.from('12345\0')
-      : Buffer.from(`splitnum\0\x80\0hostname\0Test\0numplayers\x007\0maxplayers\x0050\0hostport\0${gamePort || socket.address().port}\0\0\x01player_\0\0\0`, 'latin1')
+      : Buffer.from(`splitnum\0\x80\0hostname\0Test\0numplayers\x007\0maxplayers\x0050\0hostport\0${socket.address().port}\0\0\x01player_\0\0\0`, 'latin1')
     socket.send(Buffer.concat([Buffer.from([type]), id, body]), from.port, from.address)
   })
 

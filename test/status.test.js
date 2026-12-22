@@ -171,7 +171,7 @@ test('status: a port that only answers the query protocol is not shown', async (
 })
 
 test('status: the shown address stays the same while the server is down', async (t) => {
-  const udp = await startQueryServer(0, 25565)
+  const udp = await startQueryServer()
   const { status, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(udp.port) } })
 
   let update = nextSent()
@@ -186,30 +186,31 @@ test('status: the shown address stays the same while the server is down', async 
   assert.deepStrictEqual(await update, { ...up, isServerOnline: false, onlinePlayers: '?', maxPlayers: '?' })
 })
 
-test('status: the port stays in the address for one check when only the query protocol still answers', { timeout: 30000 }, async (t) => {
+test('status: a port that players could join through stays in the address', { timeout: 30000 }, async (t) => {
   const server = await startServer('normal')
-  // Like behind Docker, it reports another port than the one players use.
-  const udp = await startQueryServer(server.port, 25565)
+  const udp = await startQueryServer(server.port)
   t.after(udp.close)
-  const { status, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(server.port) } })
+  const { status, settings, nextSent } = loadStatus(t, { stored: { address: '127.0.0.1', queryport: String(server.port) } })
 
   let update = nextSent()
   await status.start()
-  const address = `127.0.0.1:${server.port}`
   const up = await update
+  // Like a server that is shutting down.
   server.close()
-  assert.strictEqual(up.address, address)
+  assert.strictEqual(up.address, `127.0.0.1:${server.port}`)
   assert.strictEqual(up.onlinePlayers, 3)
 
   update = nextSent()
   t.mock.timers.tick(60000)
   const stopping = await update
   assert.strictEqual(stopping.onlinePlayers, 7)
-  assert.strictEqual(stopping.address, address)
+  assert.strictEqual(stopping.address, up.address)
 
-  // Still the same a minute later, so by now it's a separate query port.
+  // That says nothing about another port.
+  const other = await startQueryServer()
+  t.after(other.close)
   update = nextSent()
-  t.mock.timers.tick(60000)
+  await settings.set('minecraft-widgets', { address: '127.0.0.1', queryport: String(other.port) })
   assert.strictEqual((await update).address, '127.0.0.1')
 })
 

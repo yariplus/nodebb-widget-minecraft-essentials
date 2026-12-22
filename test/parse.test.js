@@ -85,6 +85,13 @@ test('parseSettings: 1.x settings stored as JSON', () => {
   })
 })
 
+test('parseSettings: the default port of 1.x does not replace a port in the address', () => {
+  const port = (address, queryport) => parseSettings({ _: JSON.stringify({ address, queryport }) }).queryport
+  assert.strictEqual(port('mc.example.com:25570', '25565'), '')
+  assert.strictEqual(port('mc.example.com:25570', '25571'), '25571')
+  assert.strictEqual(port('mc.example.com', '25565'), '25565')
+})
+
 test('toStored: 1.x settings convert to what the settings page saves', () => {
   const old = { _: JSON.stringify({ address: 'mc.example.com', queryport: '25566', name: 'Old', navbarStatus: true, showIcon: false }) }
   assert.strictEqual(isOldFormat(old), true)

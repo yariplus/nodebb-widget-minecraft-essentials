@@ -63,7 +63,9 @@ $(function () {
 	$(document.body).on('click', '.mw-navbar-status a', copyAddress)
 	$(document.body).on('keydown', '.mw-navbar-status a', function (e) {
 		// The browser already turns Enter into a click.
-		if (e.key === ' ') copyAddress(e)
+		if (e.key !== ' ') return
+		e.preventDefault()
+		if (!e.originalEvent.repeat) copyAddress(e)
 	})
 
 	function makeItem () {
@@ -119,7 +121,7 @@ $(function () {
 		})
 
 		// The mobile menus of Harmony and Persona.
-		$('.bottombar-nav .navigation-dropdown, #menu [data-section="navigation"] ul').each(function () {
+		$('.bottombar-nav .navigation-dropdown, #menu [data-section="navigation"] > ul').each(function () {
 			if ($(this).find('.mw-navbar-status').length) return
 			const item = makeItem().appendTo(this)
 			if (item.closest('.bottombar-nav').length) item.addClass('mw-navbar-status-mobile').find('a').addClass('px-3 py-2')

@@ -70,11 +70,13 @@ test('query: a server that only answers the query protocol', async (t) => {
   assert.deepStrictEqual(status, { onlinePlayers: 7, maxPlayers: 50, icon: null, queryOnly: true })
 })
 
-test('query: a server that ignores the status ping, but is joined through this port', async (t) => {
-  const udp = await startQueryServer(0, null)
+test('query: a server that ignores the status ping, but accepts connections', async (t) => {
+  const server = await startServer('closed')
+  t.after(server.close)
+  const udp = await startQueryServer(server.port)
   t.after(udp.close)
 
-  const status = await query({ host: '127.0.0.1', port: udp.port })
+  const status = await query({ host: '127.0.0.1', port: server.port })
   assert.deepStrictEqual(status, { onlinePlayers: 7, maxPlayers: 50, icon: null, queryOnly: false })
 })
 
@@ -86,12 +88,13 @@ test('query: one lost reply does not make the server offline', async (t) => {
   assert.strictEqual(status.onlinePlayers, 3)
 })
 
-test('query: finds a server that only listens on IPv4 when its name also has an IPv6 address', async (t) => {
-  setNodeOptions(t, `--require ${path.join(__dirname, 'helpers/dns.js')}`)
-  const server = await startServer('normal')
+test('query: one lost reply does not switch to the counts from the query protocol', async (t) => {
+  const server = await startServer('flaky')
   t.after(server.close)
+  const udp = await startQueryServer(server.port)
+  t.after(udp.close)
 
-  const status = await query({ host: 'dual.example', port: server.port })
+  const status = await query({ host: '127.0.0.1', port: server.port })
   assert.strictEqual(status.onlinePlayers, 3)
 })
 

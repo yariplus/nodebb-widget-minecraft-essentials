@@ -52,8 +52,10 @@ plugin.getWidgets = async (widgets) => {
     // the widgets page.
     name: 'Minecraft Basic Status',
     description: 'Lists information on a Minecraft server.',
+    // The form is in partials/, because the admin search lists every other admin
+    // template as a page.
     content: await translator.translate(
-      await app.renderAsync('admin/widgets/mw-status', {}),
+      await app.renderAsync('admin/partials/widgets/mw-status', {}),
       meta.config.defaultLang || 'en-GB'
     ),
   })

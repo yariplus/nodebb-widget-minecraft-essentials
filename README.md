@@ -34,7 +34,7 @@ Settings saved by 1.x are converted the first time the plugin starts. "Query Por
 
 Removed in 2.0:
 
-- The "Minecraft Map" widget (`mw-map`). A map widget left in a widget area can leave an empty box on the forum. To remove it, go to Admin → Extend → Widgets and press "Save changes" once; the page doesn't list it.
+- The "Minecraft Map" widget (`mw-map`). A map widget left in a widget area can leave an empty box on the forum. To remove it, go to Admin → Extend → Widgets and press "Save changes" once; the page doesn't list it. NodeBB then also removes the widgets of other plugins that are turned off.
 - The avatar CDN and ping expiry settings, which only the removed features used.
 
 ## Development

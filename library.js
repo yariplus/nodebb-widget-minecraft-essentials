@@ -35,6 +35,14 @@ plugin.getConfig = async (config) => {
   return config
 }
 
+// Changed settings are used at once, so the admin dashboard doesn't have to ask
+// for a restart.
+plugin.setSettings = async (data) => {
+  if (data.plugin === 'minecraft-widgets') data.quiet = true
+
+  return data
+}
+
 plugin.addAdminNavigation = async (header) => {
   header.plugins.push({
     route: '/plugins/minecraft-widgets',
@@ -46,18 +54,18 @@ plugin.addAdminNavigation = async (header) => {
 }
 
 plugin.getWidgets = async (widgets) => {
+  const help = await translator.translate('[[mw:widget_status_help]]', meta.config.defaultLang || 'en-GB')
+
   widgets.push({
     widget: 'mw-status',
     // Like the core widgets, the name and description are not translated by
     // the widgets page.
     name: 'Minecraft Basic Status',
     description: 'Lists information on a Minecraft server.',
-    // The form is in partials/, because the admin search lists every other admin
-    // template as a page.
-    content: await translator.translate(
-      await app.renderAsync('admin/partials/widgets/mw-status', {}),
-      meta.config.defaultLang || 'en-GB'
-    ),
+    // Not a template: the admin search would list it as a page, and the whole
+    // widgets page fails when a template is missing, such as after an update
+    // without a rebuild.
+    content: `<p class="form-text">${help}</p>`,
   })
 
   return widgets

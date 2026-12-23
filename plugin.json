@@ -10,6 +10,7 @@
 	"hooks": [
 		{ "hook": "static:app.load",                "method": "load" },
 		{ "hook": "filter:config.get",              "method": "getConfig" },
+		{ "hook": "filter:settings.set",            "method": "setSettings" },
 		{ "hook": "filter:widgets.getWidgets",      "method": "getWidgets" },
 		{ "hook": "filter:admin.header.build",      "method": "addAdminNavigation" },
 		{ "hook": "filter:widget.render:mw-status", "method": "renderStatus" }

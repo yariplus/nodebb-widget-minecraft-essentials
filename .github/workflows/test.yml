@@ -29,4 +29,6 @@ jobs:
         run: npm test
 
       - name: Check the npm package
-        run: node .github/check-package.js
+        run: |
+          node .github/check-package.js
+          node .github/check-bundle.js

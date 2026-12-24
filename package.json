@@ -4,6 +4,7 @@
   "description": "Basic Minecraft Widgets for NodeBB",
   "main": "library.js",
   "scripts": {
+    "prepare": "node .github/fix-bundle.js",
     "test": "node --test --test-timeout=300000 test/*.test.js"
   },
   "repository": {
@@ -26,7 +27,13 @@
     "url": "https://github.com/yariplus/nodebb-widget-minecraft-essentials/issues"
   },
   "dependencies": {
-    "gamedig": "^5.3.2"
+    "gamedig": "^5.3.3"
+  },
+  "bundleDependencies": [
+    "gamedig"
+  ],
+  "overrides": {
+    "fast-xml-parser": "^5.12.1"
   },
   "nbbpm": {
     "compatibility": "^4.14.0"
